@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIAPA v19.5 - Sistema Integral de Acompañamiento Pedagógico Administrativo</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    
+    <style>
+        :root { 
+            --primary-color: #030712; 
+            --granate-metal: linear-gradient(135deg, #4a0e17 0%, #7a1826 50%, #5c0f1a 100%);
+            --accent-blue-metal: linear-gradient(135deg, #0f172a 0%, #1e3a8a 40%, #3b82f6 70%, #1d4ed8 100%);
+            --accent-red-metal: linear-gradient(135deg, #450a0a 0%, #7f1d1d 40%, #ef4444 70%, #b91c1c 100%);
+            --metal-shadow: 0 6px 12px -2px rgba(0,0,0,0.5), 0 3px 6px -2px rgba(0,0,0,0.4);
+            --glass-bg: rgba(15, 23, 42, 0.80);
+        }
+        
+        body {
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            transition: background-image 0.5s ease;
+        }
+
+        .btn-blue-metal {
+            background: var(--accent-blue-metal);
+            border: 1px solid #60a5fa;
+            box-shadow: var(--metal-shadow);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-blue-metal:hover { filter: brightness(1.25); transform: translateY(-1px); }
+
+        .btn-red-metal {
+            background: var(--accent-red-metal);
+            border: 1px solid #f87171;
+            box-shadow: var(--metal-shadow);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .btn-red-metal:hover { filter: brightness(1.25); transform: translateY(-1px); }
+
+        .btn-granate {
+            background: var(--granate-metal);
+            border: 1px solid #b91c1c;
+            box-shadow: var(--metal-shadow);
+            transition: all 0.3s ease;
+        }
+        .btn-granate:hover { filter: brightness(1.15); }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .barcode-stripes {
+            background: repeating-linear-gradient(90deg, #000, #000 2px, #fff 2px, #fff 4px, #000 4px, #000 5px, #fff 5px, #fff 8px);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); }
+        ::-webkit-scrollbar-thumb { background: rgba(59, 130, 246, 0.4); border-radius: 4px; }
+
+        @media print {
+            .no-print { display: none !important; }
+            .print-area { margin-left: 0 !important; width: 100% !important; padding: 0 !important; position: absolute; left: 0; top: 0; }
+            body { background: white !important; color: black !important; }
+            .hoja-reporte { page-break-after: always !important; border: none !important; padding: 1cm !important; background: white !important; color: black !important; width: 100% !important; }
+            .carnet-grid { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 15px !important; background: white !important; p: 0 !important; }
+            .carnet-card { border: 2px solid #4a0e17 !important; box-shadow: none !important; page-break-inside: avoid !important; }
+        }
+    </style>
+</head>
+<body class="font-sans text-slate-100 flex h-screen overflow-hidden">
+
+    <div id="login-overlay" class="fixed inset-0 bg-slate-950/98 z-50 flex items-center justify-center p-4 backdrop-blur-xl">
+        <div class="bg-slate-900/90 p-8 rounded-2xl shadow-2xl max-w-md w-full space-y-6 border border-slate-700/50">
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 bg-gradient-to-br from-blue-950 to-slate-950 text-blue-400 rounded-2xl flex items-center justify-center text-2xl mx-auto border border-blue-500/30 shadow-lg">
+                    <i class="fas fa-shield-halved animate-pulse"></i>
+                </div>
+                <h2 class="text-xl font-black text-white uppercase tracking-tight">SIAPA - Infraestructura Directiva</h2>
+                <p class="text-xs text-blue-400 font-mono">U.E.N. Alberto Smith — Versión Platinum v19.5</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase mb-1 tracking-wider text-center">Clave Directiva de Inicialización</label>
+                    <input type="password" id="admin-pass" placeholder="DIGITE LA CLAVE DE ACCESO" class="w-full px-4 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm font-mono text-center text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <button onclick="checkLogin()" class="w-full py-3 btn-blue-metal text-white font-bold text-sm rounded-xl uppercase tracking-wide">Autenticar Sistema</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-jubilacion" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-red-500/40 p-6 rounded-2xl max-w-md w-full space-y-4">
+            <div class="flex items-center gap-3 text-red-400 font-black text-sm uppercase">
+                <i class="fas fa-business-time text-lg"></i>
+                <span>Activación de Registro de Novedades (Jubilación)</span>
+            </div>
+            <p class="text-xs text-slate-300">Estipule la incidencia horaria de la materia y el profesor desatendido para sincronizar el historial:</p>
+            <input type="hidden" id="jub-student-ci">
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Asignatura / Bloque Académico</label>
+                    <input type="text" id="jub-materia" class="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-semibold uppercase">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Profesor de Guardia / Titular</label>
+                    <input type="text" id="jub-profesor" class="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-semibold uppercase">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Bloque Horario de Afectación</label>
+                    <input type="text" id="jub-hora" class="w-full p-2 bg-slate-950 border border-slate-700 rounded-lg text-white font-semibold">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 text-xs font-bold pt-2">
+                <button onclick="cerrarModalJubilacion(false)" class="px-4 py-2 bg-slate-800 rounded-lg hover:bg-slate-700">Omitir</button>
+                <button onclick="cerrarModalJubilacion(true)" class="px-4 py-2 btn-red-metal text-white rounded-lg">Grabar Bitácora</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="w-64 bg-slate-950/85 backdrop-blur-lg text-white flex flex-col h-full fixed z-40 no-print border-r border-slate-800">
+        <div class="p-4 border-b border-slate-800 flex flex-col items-center text-center bg-black/40">
+            <div id="sidebar-logo-container" class="w-14 h-14 bg-slate-900 rounded-xl flex items-center justify-center mb-2 overflow-hidden border border-slate-700">
+                <i class="fas fa-school text-blue-500 text-xl"></i>
+            </div>
+            <h3 class="font-black text-xs tracking-wider uppercase truncate max-w-full" id="side-inst-name">U.E.N. ALBERTO SMITH</h3>
+            <span class="text-[9px] bg-blue-950 border border-blue-500/30 px-2 py-0.5 rounded text-blue-400 font-bold uppercase mt-1">SIAPA PLATINUM v19.5</span>
+        </div>
+        <ul class="flex-1 p-4 space-y-1 overflow-y-auto text-[11px] font-bold tracking-wide">
+            <li onclick="showPage('home')" id="nav-home" class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer bg-blue-900/40 border border-blue-500/20"><i class="fas fa-chart-pie w-5 text-center text-blue-400"></i> DASHBOARD</li>
+            <li onclick="showPageProtected('config')" id="nav-config" class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-slate-300 hover:bg-white/5"><i class="fas fa-sliders w-5 text-center text-amber-400"></i> MEMBRETE Y LOGO</li>
+            <li onclick="showPageProtected('inyector')" id="nav-inyector" class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-slate-300 hover:bg-white/5"><i class="fas fa-file-import w-5 text-center text-emerald-400"></i> INYECTOR MASIVO</li>
+            <li onclick="showPage('horarios')" id="nav-horarios" class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-slate-300 hover:bg-white/5"><i class="fas fa-clock w-5 text-center text-violet-400"></i> CARGA DE HORARIOS</li>
+            <li onclick="showPage('asistencia')" id="nav-asistencia" class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-slate-300 hover:bg-white/5"><i class="fas fa-calendar-check w-5 text-center text-indigo-400"></i> MATRIZ ASISTENCIA</li>
+            <li onclick="showPage('botes')" id="nav-botes" class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-slate-300 hover:bg-white/5"><i class="fas fa-box-open w-5 text-center text-teal-400"></i> BOTES DE SECCIÓN</li>
+            <li onclick="showPage('kardex')" id="nav-kardex" class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-slate-300 hover:bg-white/5"><i class="fas fa-id-card-clip w-5 text-center text-orange-400"></i> KARDEX DIGITAL AUTÓNOMO</li>
+            <li onclick="showPageProtected('nutricion')" id="nav-nutricion" class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-slate-300 hover:bg-white/5"><i class="fas fa-folder-plus w-5 text-center text-pink-400"></i> NUTRICIÓN ESTRUCTURAL</li>
+            <li onclick="showPage('reportes')" id="nav-reportes" class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-slate-300 hover:bg-white/5"><i class="fas fa-file-invoice w-5 text-center text-purple-400"></i> EMISIÓN DE REPORTES</li>
+            <li onclick="showPage('carnet')" id="nav-carnet" class="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-slate-300 hover:bg-white/5"><i class="fas fa-id-card w-5 text-center text-sky-400"></i> CARNETIZACIÓN INTELIGENTE</li>
+        </ul>
+    </nav>
+
+    <main class="flex-1 ml-64 p-8 overflow-y-auto print-area h-full bg-slate-950/20 backdrop-blur-xs">
+
+        <div id="page-home" class="page-view space-y-6">
+            <div class="glass-panel p-6 rounded-2xl flex justify-between items-center shadow-2xl">
+                <div>
+                    <h1 class="text-xl font-black text-white uppercase tracking-tight">Sistema Integral de Acompañamiento Pedagógico Administrativo</h1>
+                    <p class="text-xs text-slate-300 font-medium mt-1">Consola estratégica de control de presencialidad, botes matriciales y analítica avanzada.</p>
+                </div>
+                <div class="no-print flex gap-2">
+                    <button onclick="abrirModuloMantenimiento()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl uppercase flex items-center gap-2 shadow-md">
+                        <i class="fas fa-screwdriver-wrench"></i> Mantenimiento General
+                    </button>
+                </div>
+            </div>
+
+            <div class="glass-panel p-4 rounded-xl border border-blue-500/20 bg-gradient-to-r from-blue-950/40 to-slate-950/80">
+                <div class="flex items-start gap-3">
+                    <div class="text-blue-400 text-lg pt-0.5"><i class="fas fa-quote-left"></i></div>
+                    <div>
+                        <h4 class="text-[10px] uppercase font-black text-blue-400 tracking-wider">Pensamiento Institucional Directivo</h4>
+                        <p id="dash-educativo-msg" class="text-xs italic text-slate-200 mt-1 font-serif">"La educación es el encendido de una llama, no el llenado de un recipiente."</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-panel p-4 rounded-xl border border-slate-800 space-y-2">
+                <h3 class="text-xs font-black text-blue-400 uppercase tracking-wider"><i class="fas fa-cubes mr-1"></i> Accesos Directos por Sección (Matrícula Activa)</h3>
+                <div id="dash-secciones-botones" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="glass-panel p-5 rounded-xl flex items-center gap-4 shadow-md">
+                    <div class="w-12 h-12 bg-blue-950 text-blue-400 rounded-xl flex items-center justify-center text-xl border border-blue-500/20"><i class="fas fa-user-graduate"></i></div>
+                    <div>
+                        <div class="text-2xl font-black text-white" id="dash-est">0</div>
+                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Matrícula Escolar</div>
+                    </div>
+                </div>
+                <div class="glass-panel p-5 rounded-xl flex items-center gap-4 shadow-md">
+                    <div class="w-12 h-12 bg-emerald-950 text-emerald-400 rounded-xl flex items-center justify-center text-xl border border-emerald-500/20"><i class="fas fa-chalkboard-user"></i></div>
+                    <div>
+                        <div class="text-2xl font-black text-white" id="dash-doc">0</div>
+                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Nómina Docente</div>
+                    </div>
+                </div>
+                <div class="glass-panel p-5 rounded-xl flex items-center gap-4 shadow-md">
+                    <div class="w-12 h-12 bg-purple-950 text-purple-400 rounded-xl flex items-center justify-center text-xl border border-purple-500/20"><i class="fas fa-clock"></i></div>
+                    <div>
+                        <div class="text-2xl font-black text-white" id="dash-horas">0h</div>
+                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Horas de Carga</div>
+                    </div>
+                </div>
+                <div class="glass-panel p-5 rounded-xl flex items-center gap-4 shadow-md">
+                    <div class="w-12 h-12 bg-teal-950 text-teal-400 rounded-xl flex items-center justify-center text-xl border border-teal-500/20"><i class="fas fa-building-flag"></i></div>
+                    <div>
+                        <div class="text-2xl font-black text-white" id="dash-secc">0</div>
+                        <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Secciones Activas</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-config" class="page-view space-y-6 hidden">
+            <div class="glass-panel p-6 rounded-2xl space-y-4">
+                <div>
+                    <h2 class="text-lg font-black text-white uppercase tracking-wider">Identidad Institucional y Datos de Dirección</h2>
+                    <p class="text-xs text-slate-400">Configure las variables base de las acreditaciones impresas, fondos del sistema y mensajes reflexivos.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                        <h3 class="text-xs font-black text-blue-400 uppercase tracking-wider">Estructura Político-Pedagógica</h3>
+                        <div class="space-y-2 text-xs">
+                            <input type="text" id="cfg-l1" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white uppercase font-semibold focus:outline-none">
+                            <input type="text" id="cfg-l2" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white uppercase font-semibold focus:outline-none">
+                            <input type="text" id="cfg-l3" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white uppercase font-semibold focus:outline-none">
+                            <input type="text" id="cfg-l4" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-lg text-white uppercase font-semibold focus:outline-none">
+                        </div>
+                        <div class="pt-1">
+                            <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Mensaje Educativo de Bienvenida</label>
+                            <textarea id="cfg-msg-educativo" rows="2" class="w-full p-2 bg-slate-900 border border-slate-700 text-white text-xs rounded-lg focus:outline-none" placeholder="Escriba un pensamiento educativo..."></textarea>
+                        </div>
+                    </div>
+                    <div class="space-y-3 bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                        <div class="grid grid-cols-1 gap-2 text-xs">
+                            <div>
+                                <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Nombre Completo del Director(a)</label>
+                                <input type="text" id="cfg-director" placeholder="EJ: PROF. ANGEL SÁNCHEZ" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white font-bold uppercase focus:outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 mt-1">
+                                <div>
+                                    <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Cédula Directivo</label>
+                                    <input type="text" id="cfg-director-ci" placeholder="V-12345678" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white font-bold font-mono focus:outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Teléfono Institucional</label>
+                                    <input type="text" id="cfg-director-tlf" placeholder="04124224876" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white font-bold font-mono focus:outline-none">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 mt-2">
+                                <div>
+                                    <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Escudo / Logo Plantel</label>
+                                    <input type="file" id="cfg-logo-file" onchange="procesarLogoFile(this)" class="w-full text-[10px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded file:bg-blue-950 file:text-blue-400 file:border-none cursor-pointer">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Fondo del Sistema (Imagen)</label>
+                                    <input type="file" id="cfg-fondo-file" onchange="procesarFondoFile(this)" class="w-full text-[10px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded file:bg-purple-950 file:text-purple-400 file:border-none cursor-pointer">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4 bg-slate-900 p-3 rounded-xl border border-slate-800">
+                            <div id="preview-logo" class="w-14 h-14 border border-slate-700 rounded-lg flex items-center justify-center overflow-hidden bg-slate-950 shrink-0">
+                                <i class="fas fa-image text-slate-600 text-lg"></i>
+                            </div>
+                            <span class="text-[10px] text-slate-400">Estos parámetros se estamparán dinámicamente en los fondos de pantalla, reportes y en las acreditaciones granates.</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button onclick="guardarConfig()" class="px-5 py-2.5 btn-blue-metal text-white text-xs font-bold rounded-xl uppercase tracking-wider">Sincronizar Parámetros de Entorno</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-inyector" class="page-view space-y-6 hidden">
+            <div class="glass-panel p-6 rounded-2xl border border-slate-800">
+                <h2 class="text-lg font-black text-white uppercase mb-4 tracking-wider">Inyector Matricial de Datos</h2>
+                
+                <div class="bg-gradient-to-r from-purple-950/40 to-slate-950/80 p-4 rounded-xl border border-purple-500/30 mb-6 space-y-3">
+                    <h3 class="text-xs font-black text-purple-400 uppercase flex items-center gap-2">
+                        <i class="fas fa-file-pdf text-sm"></i> Carga de Secciones y Horarios por Formato PDF
+                    </h3>
+                    <p class="text-[11px] text-slate-300">
+                        Cargue de forma masiva el PDF institucional de distribución académica. El inyector procesará los bloques horarios, detectará los nombres pedagógicos de los docentes y creará las secciones correspondientes en la memoria síncrona.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-3 items-center text-xs">
+                        <input type="file" id="pdf-horario-file" accept="application/pdf" class="w-full sm:flex-1 text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:bg-purple-900 file:text-white file:border-none cursor-pointer">
+                        <button onclick="procesarHorariosPDF()" class="w-full sm:w-auto px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl uppercase transition-all shadow-md">
+                            <i class="fas fa-bolt mr-1"></i> Inyectar PDF Automático
+                        </button>
+                    </div>
+                    <div id="pdf-status-log" class="text-[10px] text-slate-400 font-mono italic hidden"></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <h3 class="text-xs font-black text-red-400 uppercase flex items-center gap-2"><i class="fas fa-user-graduate"></i> Inyectar Listado Escolar</h3>
+                        <textarea id="raw-est" rows="6" placeholder="33752706 - CORTEZ COLMENARES DANIELLYS MICHELL - F - 1A" class="w-full p-2.5 bg-slate-900/60 border border-slate-700 rounded-lg font-mono text-[11px] text-white focus:outline-none"></textarea>
+                        <button onclick="inyectarEstudiantes()" class="w-full py-2.5 btn-red-metal text-white text-xs font-bold rounded-lg uppercase">Ejecutar Inyección Estudiantil</button>
+                    </div>
+                    <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <h3 class="text-xs font-black text-blue-400 uppercase flex items-center gap-2"><i class="fas fa-chalkboard-user"></i> Inyectar Nómina Profesores</h3>
+                        <textarea id="raw-doc" rows="6" placeholder="ANGEL SANCHEZ – C.I. 12345678 – 40 – MATEMÁTICA" class="w-full p-2.5 bg-slate-900/60 border border-slate-700 rounded-lg font-mono text-[11px] text-white focus:outline-none"></textarea>
+                        <button onclick="inyectarDocentes()" class="w-full py-2.5 btn-blue-metal text-white text-xs font-bold rounded-lg uppercase">Sincronizar Estructura Docente</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-horarios" class="page-view space-y-6 hidden">
+            <div class="glass-panel p-6 rounded-2xl space-y-6">
+                <div>
+                    <h2 class="text-lg font-black text-white uppercase tracking-wider">Cronogramas de Carga Horaria y Distribución Académica/Administrativa</h2>
+                    <p class="text-xs text-slate-400">Configure los horarios del plantel utilizando la malla institucional de 12 bloques y controle las horas asociadas de forma global.</p>
+                </div>
+                
+                <div class="bg-slate-950/60 p-5 rounded-xl border border-slate-800 space-y-4">
+                    <h3 class="text-xs font-black text-amber-400 uppercase tracking-wider"><i class="fas fa-cubes-stacked mr-1"></i> Segmentación Interna de Carga (Horas Base del Docente)</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-bold">
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Seleccionar Profesor</label>
+                            <select id="seg-docente-select" onchange="mostrarPreviaHorasDocente()" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Horas Totales en Sistema</label>
+                            <input type="text" id="seg-horas-base" disabled class="w-full p-2 bg-slate-950 border border-slate-800 rounded-lg text-slate-400 font-mono text-center">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Asignar Horas Académicas</label>
+                            <input type="number" id="seg-horas-acad" placeholder="Ej: 32" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-center focus:outline-none">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Año Académico Asignado</label>
+                            <select id="seg-ano-acad" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none">
+                                <option value="">NO APLICA / COMPARTIDO</option>
+                                <option value="1">1ER AÑO</option>
+                                <option value="2">2DO AÑO</option>
+                                <option value="3">3ER AÑO</option>
+                                <option value="4">4TO AÑO</option>
+                                <option value="5">5TO AÑO</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Sección Académica Asignada</label>
+                            <select id="seg-seccion-acad" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none">
+                                <option value="">TODAS / MULTISECCIÓN</option>
+                                <option value="A">SECCIÓN A</option>
+                                <option value="B">SECCIÓN B</option>
+                                <option value="C">SECCIÓN C</option>
+                                <option value="D">SECCIÓN D</option>
+                                <option value="E">SECCIÓN E</option>
+                                <option value="U">SECCIÓN ÚNICA</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Asignar Cargo / Rol Administrativo</label>
+                            <select id="seg-cargo-admin" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none">
+                                <option value="NINGUNO">NINGUNO (SÓLO ACADÉMICO)</option>
+                                <optgroup label="Cargos Directivos">
+                                    <option value="DIRECTOR (E)">DIRECTOR (E)</option>
+                                    <option value="SUBDIRECTOR ACADÉMICO">SUBDIRECTOR ACADÉMICO</option>
+                                    <option value="SUBDIRECTOR ADMINISTRATIVO">SUBDIRECTOR ADMINISTRATIVO</option>
+                                </optgroup>
+                                <optgroup label="Horas Administrativas / Coordinaciones">
+                                    <option value="COORDINADOR EVALUACIÓN">COORDINADOR EVALUACIÓN</option>
+                                    <option value="COORDINADOR CONTROL ESTUDIO">COORDINADOR CONTROL ESTUDIO</option>
+                                    <option value="COORDINADOR SIGE">COORDINADOR SIGE</option>
+                                    <option value="COORDINADOR SALA SITUACIONAL">COORDINADOR SALA SITUACIONAL</option>
+                                    <option value="COORDINACIÓN HORARIO">COORDINACIÓN HORARIO</option>
+                                    <option value="COORDINACIONES PEDAGÓGICAS, PROGRAMAS Y PROYECTOS">COORDINACIONES PEDAGÓGICAS, PROGRAMAS Y PROYECTOS</option>
+                                    <option value="COORDINADOR MANOS A LA SIEMBRA">COORDINADOR MANOS A LA SIEMBRA</option>
+                                    <option value="COORDINADOR INVESTIGACIÓN">COORDINADOR INVESTIGACIÓN</option>
+                                    <option value="COORDINADOR RECURSOS Y APRENDIZAJE">COORDINADOR RECURSOS Y APRENDIZAJE</option>
+                                    <option value="COORDINADOR ORIENTACIÓN">COORDINADOR ORIENTACIÓN</option>
+                                    <option value="COORDINADOR APOYO Y SEGUIMIENTO">COORDINADOR APOYO Y SEGUIMIENTO</option>
+                                    <option value="COORDINADOR CULTURA">COORDINADOR CULTURA</option>
+                                    <option value="BIBLIOTECA">BIBLIOTECA</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase text-slate-400 mb-1">Asignar Horas Administrativas</label>
+                            <input type="number" id="seg-horas-admin" placeholder="Ej: 8" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-center focus:outline-none">
+                        </div>
+                        <div class="md:col-span-2 flex items-end justify-end">
+                            <button onclick="guardarSegmentacionHoraria()" class="w-full md:w-auto px-5 py-2 btn-red-metal text-white text-xs font-bold rounded-lg uppercase"><i class="fas fa-layer-group mr-1"></i> Grabar Estructura de Carga</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-xs font-bold">
+                    <div class="md:col-span-4 border-b border-slate-800 pb-1">
+                        <h3 class="text-xs font-black text-blue-400 uppercase tracking-wider"><i class="fas fa-calendar-plus mr-1"></i> Asignación de Bloques Horarios Semanales</h3>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase text-slate-400 mb-1">Docente / Asignatura</label>
+                        <select id="horario-docente-select" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase text-slate-400 mb-1">Sección Destino</label>
+                        <select id="horario-seccion-select" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase text-slate-400 mb-1">Día Escolar</label>
+                        <select id="horario-dia" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none">
+                            <option value="Lunes">LUNES</option>
+                            <option value="Martes">MARTES</option>
+                            <option value="Miércoles">MIÉRCOLES</option>
+                            <option value="Jueves">JUEVES</option>
+                            <option value="Viernes">VIERNES</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase text-slate-400 mb-1">Bloque Diario de Carga (Hora Real)</label>
+                        <select id="horario-bloque" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none"></select>
+                    </div>
+                    <div class="md:col-span-4 flex justify-end pt-1">
+                        <button onclick="asignarBloqueHorario()" class="px-5 py-2 btn-blue-metal text-white text-xs font-bold rounded-lg uppercase tracking-wide"><i class="fas fa-plus mr-1"></i> Asignar Horario por Bloque</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <h3 class="text-xs font-black text-red-400 uppercase tracking-wide"><i class="fas fa-table-list mr-1"></i> Cronograma de Horario por Sección</h3>
+                        <div class="flex gap-2">
+                            <select id="view-horario-sec" class="flex-1 p-2 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold text-white focus:outline-none"></select>
+                            <button onclick="renderTablaHorarioSeccion()" class="px-3 py-2 btn-red-metal text-xs font-bold rounded-lg uppercase">Emitir</button>
+                        </div>
+                        <div id="output-horario-seccion" class="overflow-x-auto text-slate-300 text-xs"></div>
+                    </div>
+
+                    <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <h3 class="text-xs font-black text-blue-400 uppercase tracking-wide"><i class="fas fa-chalkboard-user mr-1"></i> Distribución Horaria por Docente</h3>
+                        <div class="flex gap-2">
+                            <select id="view-horario-doc" class="flex-1 p-2 bg-slate-900 border border-slate-700 rounded-lg text-xs font-bold text-white focus:outline-none"></select>
+                            <button onclick="renderTablaHorarioDocente()" class="px-3 py-2 btn-blue-metal text-xs font-bold rounded-lg uppercase">Emitir</button>
+                        </div>
+                        <div id="output-horario-docente" class="overflow-x-auto text-slate-300 text-xs"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-asistencia" class="page-view space-y-6 hidden">
+            <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-lg font-black text-white uppercase tracking-wider">Matriz de Control Operativo de Presencialidad</h2>
+                        <p class="text-xs text-slate-300 font-medium">Filtro predictivo: Solo se proyectará la nómina que posea clases activas el día seleccionado.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                        <input type="date" id="asist-fecha" onchange="cargarMatrizAsistencia()" class="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-xl font-bold text-white focus:outline-none">
+                        <select id="asist-target" onchange="cargarMatrizAsistencia()" class="px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-xl font-bold text-slate-300 focus:outline-none">
+                            <option value="all">TODAS LAS SECCIONES</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="asist-dia-detectado-banner" class="text-xs font-bold px-4 py-2 rounded-lg bg-blue-950/60 border border-blue-500/30 text-blue-300 flex items-center gap-2">
+                    <i class="fas fa-calendar-day"></i> <span id="asist-txt-dia">Día Detectado: Evaluando...</span>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-800 relative max-h-[500px]">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead class="sticky top-0 z-10 bg-slate-950">
+                            <tr class="text-slate-300 font-bold uppercase tracking-wider text-[10px] border-b border-slate-800">
+                                <th class="p-3">Cédula</th>
+                                <th class="p-3">Nombres y Apellidos</th>
+                                <th class="p-3" id="th-dinamico">Ubicación / Sección</th>
+                                <th class="p-3 text-center w-96">Estado de Registro en Campo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="asist-table-body" class="divide-y divide-slate-800 font-semibold text-slate-300 bg-slate-900/20"></tbody>
+                    </table>
+                </div>
+
+                <div id="asist-vacio-horario-box" class="hidden glass-panel p-8 text-center rounded-xl space-y-2 border border-amber-500/20">
+                    <div class="text-amber-500 text-2xl"><i class="fas fa-calendar-xmark"></i></div>
+                    <h4 class="text-xs font-black uppercase text-white">Restricción de Carga Académica</h4>
+                    <p class="text-[11px] text-slate-400 max-w-md mx-auto">No existen bloques de clases configurados en el sistema para este día de la semana. Modifique los cronogramas en el panel de Horarios para habilitar el registro.</p>
+                </div>
+
+                <div class="flex justify-end pt-2" id="asist-btn-container-save">
+                    <button onclick="guardarAsistenciaDiaria()" class="px-6 py-2.5 btn-blue-metal text-white text-xs font-bold rounded-xl uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-floppy-disk"></i> Sincronizar Control Diario
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-botes" class="page-view space-y-6 hidden">
+            <div class="glass-panel p-6 rounded-2xl border border-slate-800">
+                <div class="flex justify-between items-center mb-6 border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-lg font-black text-white uppercase tracking-wider">Distribución Segmentada en Botes de Sección</h2>
+                        <p class="text-xs text-slate-400">Estructuración matricial indexada por cohortes del año escolar.</p>
+                    </div>
+                    <select id="botes-filtro" onchange="renderBotes()" class="px-4 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs font-bold text-white focus:outline-none">
+                        <option value="1">1ER AÑO</option>
+                        <option value="2">2DO AÑO</option>
+                        <option value="3">3ER AÑO</option>
+                        <option value="4">4TO AÑO</option>
+                        <option value="5">5TO AÑO</option>
+                    </select>
+                </div>
+                <div id="box-botes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+        </div>
+
+        <div id="page-kardex" class="page-view space-y-6 hidden">
+            <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-lg font-black text-white uppercase tracking-wider">📚 Kardex Digital Autónomo SIAPA</h2>
+                        <p class="text-xs text-slate-400">Módulo de auditoría integral y cálculo analítico de presencialidad.</p>
+                    </div>
+                    <div class="flex gap-2 w-full md:w-auto text-xs">
+                        <input type="text" id="k-search" placeholder="Cédula o Nombre..." class="px-4 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none w-64">
+                        <select id="k-filter" class="px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl font-bold text-white focus:outline-none">
+                            <option value="est">ESTUDIANTES</option>
+                            <option value="doc">DOCENTES</option>
+                        </select>
+                        <button onclick="buscarFichaKardex()" class="px-4 py-2 btn-blue-metal font-bold text-white uppercase rounded-xl">Consultar Ficha</button>
+                    </div>
+                </div>
+
+                <div id="kardex-ficha-container" class="hidden space-y-6">
+                    <div class="flex justify-end no-print">
+                        <button onclick="imprimirKardexFicha()" class="px-4 py-2 bg-emerald-600 text-white font-bold text-xs rounded-lg uppercase">
+                            <i class="fas fa-print mr-1"></i> Imprimir Ficha de Kardex
+                        </button>
+                    </div>
+                    <div id="kardex-tablas-render" class="grid grid-cols-1 xl:grid-cols-2 gap-6"></div>
+                    
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800 no-print">
+                        <h4 class="text-xs font-black text-red-400 uppercase mb-4 tracking-wider"><i class="fas fa-chart-gantt mr-1"></i> Análisis Gráfico Cruzado y Comparativo del Rendimiento</h4>
+                        <div class="w-full max-h-64 flex justify-center">
+                            <canvas id="kardex-chart" class="max-w-md"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-nutricion" class="page-view space-y-6 hidden">
+            <div class="glass-panel p-6 rounded-2xl border border-slate-800 space-y-6">
+                <div class="border-b border-slate-800 pb-4">
+                    <h2 class="text-lg font-black text-white uppercase tracking-wider">Panel de Carga, Modificación y Nutrición Estructural</h2>
+                    <p class="text-xs text-slate-300">Módulo centralizado para alteración nominal de fichas, promociones sección por sección y adición horaria bloque a bloque por docente.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-950/50 p-4 rounded-xl border border-slate-800 space-y-3 text-xs">
+                        <h3 class="text-xs font-black text-blue-400 uppercase tracking-wide"><i class="fas fa-user-tie mr-1"></i> Asignación Docente Guía (Orientación y Convivencia)</h3>
+                        <div>
+                            <label class="block mb-1 text-slate-400">Seleccionar Sección Target</label>
+                            <select id="nut-guias-seccion" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded focus:outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block mb-1 text-slate-400">Docente de Orientación Asignado</label>
+                            <select id="nut-guias-docente" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded focus:outline-none"></select>
+                        </div>
+                        <button onclick="asignarDocenteGuiaBote()" class="w-full py-2 btn-blue-metal font-bold uppercase rounded-lg">Asignar Líder de Convivencia</button>
+                    </div>
+
+                    <div class="bg-slate-950/50 p-4 rounded-xl border border-slate-800 space-y-3 text-xs">
+                        <h3 class="text-xs font-black text-teal-400 uppercase tracking-wide"><i class="fas fa-shuffle mr-1"></i> Traslado Veloz / Cambiar Estudiante de Sección</h3>
+                        <div>
+                            <label class="block mb-1 text-slate-400">Cédula del Alumno a Mover</label>
+                            <input type="text" id="nut-traslado-ci" placeholder="Ej: 31222333" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded font-mono focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block mb-1 text-slate-400">Nueva Sección de Destino</label>
+                            <select id="nut-traslado-destino" class="w-full p-2 bg-slate-900 border border-slate-700 text-white rounded focus:outline-none"></select>
+                        </div>
+                        <button onclick="ejecutarTrasladoSeccion()" class="w-full py-2 btn-blue-metal font-bold uppercase rounded-lg">Procesar Traslado Inmediato</button>
+                    </div>
+                </div>
+
+                <div class="glass-panel p-4 rounded-xl border border-slate-800 space-y-3">
+                    <h3 class="text-xs font-black text-amber-400 uppercase tracking-wide"><i class="fas fa-angles-up mr-1"></i> Promoción de Años y Secciones (Cierre de Periodo Controlado Sección por Sección)</h3>
+                    <p class="text-[11px] text-slate-400">Seleccione una sección para cargar su nómina. Los alumnos marcados con check serán promovidos; los desmarcados se mantendrán en el año base con estatus de repitiente.</p>
+                    <div class="flex gap-3 text-xs">
+                        <select id="nut-prom-seccion" onchange="cargarListaPromocionSeccion()" class="p-2 bg-slate-900 border border-slate-700 rounded text-white font-bold focus:outline-none w-64"></select>
+                        <button onclick="ejecutarPromocionSeccionEspecifica()" class="px-5 py-2 btn-red-metal text-white font-bold uppercase rounded-lg">Procesar Cierre de Periodo de esta Sección</button>
+                    </div>
+                    <div class="max-h-60 overflow-y-auto rounded-lg border border-slate-800 mt-2 bg-slate-900/60 p-2">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-800 font-bold text-slate-400">
+                                    <th class="p-2">Cédula</th>
+                                    <th class="p-2">Apellidos y Nombres</th>
+                                    <th class="p-2 text-center w-48">¿Aprobó el Año? (Check = SÍ)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="nut-prom-list-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-800 space-y-4">
+                    <h3 class="text-xs font-black text-red-400 uppercase tracking-wide"><i class="fas fa-user-pen mr-1"></i> Modificación de Ficha Individual de Alumnos/Docentes</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+                        <input type="text" id="nutricion-search-ci" placeholder="Cédula de Identidad..." class="p-2 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono focus:outline-none">
+                        <select id="nutricion-search-type" class="p-2 bg-slate-900 border border-slate-700 rounded-lg text-white font-bold focus:outline-none">
+                            <option value="est">ESTUDIANTE</option>
+                            <option value="doc">DOCENTE</option>
+                        </select>
+                        <button onclick="cargarFichaParaEditar()" class="p-2 btn-red-metal text-white font-bold uppercase rounded-lg">Cargar Ficha en Editor</button>
+                    </div>
+
+                    <div id="nutricion-form-box" class="hidden bg-slate-900 p-4 rounded-xl border border-slate-700 space-y-4">
+                        <input type="hidden" id="nut-idx"><input type="hidden" id="nut-type">
+                        <div id="nutricion-campos-dinamicos" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs"></div>
+                        
+                        <div id="nut-docente-horario-wrapper" class="hidden space-y-3 pt-3 border-t border-slate-800">
+                            <h4 class="text-[11px] font-black text-violet-400 uppercase tracking-wider"><i class="fas fa-calendar-days mr-1"></i> Editor Horario y Asignación de Bloques Semanales por Docente</h4>
+                            <p class="text-[10px] text-slate-400">Asigne las secciones directamente en la matriz del profesor. Las horas se sincronizan e impactan a todo el sistema SIAPA de manera inmediata.</p>
+                            <div class="overflow-x-auto text-[10px]">
+                                <table class="w-full text-left border border-slate-800 bg-slate-950 rounded-lg overflow-hidden">
+                                    <thead>
+                                        <tr class="bg-slate-900 text-slate-300 font-bold border-b border-slate-800">
+                                            <th class="p-2">Bloque / Distribución Horaria</th>
+                                            <th class="p-2">Lunes</th>
+                                            <th class="p-2">Martes</th>
+                                            <th class="p-2">Miércoles</th>
+                                            <th class="p-2">Jueves</th>
+                                            <th class="p-2">Viernes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="nut-horario-bloques-tbody" class="divide-y divide-slate-800"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-end gap-2 text-xs font-bold pt-2">
+                            <button onclick="document.getElementById('nutricion-form-box').classList.add('hidden')" class="px-4 py-1.5 bg-slate-800 rounded-lg">Cancelar</button>
+                            <button onclick="guardarFichaNutrida()" class="px-4 py-1.5 btn-red-metal text-white rounded-lg">Actualizar Cambios en Base de Datos</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-reportes" class="page-view space-y-6 hidden">
+            <div class="glass-panel p-6 rounded-2xl space-y-6 no-print">
+                <div>
+                    <h2 class="text-lg font-black text-white uppercase tracking-wider">Generador Avanzado de Informes de Control y Asistencia</h2>
+                    <p class="text-xs text-slate-400">Estructure actas de novedades cruzadas filtrando marcos temporales y dimensiones organizacionales.</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-bold bg-slate-950 p-4 rounded-xl border border-slate-800">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 uppercase mb-1 tracking-wider">Tipo de Reporte Solicitado</label>
+                        <select id="rep-origen" onchange="alternarFiltrosReporte()" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none">
+                            <option value="inst_general">INSTITUCIÓN - GENERAL CONSOLIDADO</option>
+                            <option value="inst_ano">INSTITUCIÓN - POR AÑO ESPECÍFICO</option>
+                            <option value="inst_seccion">INSTITUCIÓN - POR SECCIÓN</option>
+                            <option value="inst_estudiante">INSTITUCIÓN - POR ESTUDIANTE INDIVIDUAL</option>
+                            <option value="doc_general">DOCENTES - GENERAL GENERAL</option>
+                            <option value="doc_individual">DOCENTES - INDIVIDUAL INDIVIDUAL</option>
+                            <option value="doc_materia">DOCENTES - FILTRADO POR MATERIA</option>
+                        </select>
+                    </div>
+                    <div id="box-filtro-dinamico" class="hidden"></div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 uppercase mb-1 tracking-wider">Tipo Asistencia a Evaluar</label>
+                        <select id="rep-tipo-asist" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none">
+                            <option value="TODOS">TODOS LOS REGISTROS</option>
+                            <option value="A">SÓLO ASISTENCIAS (A)</option>
+                            <option value="F">SÓLO INASISTENCIAS (F)</option>
+                            <option value="R">SÓLO RETARDOS (R)</option>
+                            <option value="J">SÓLO JUBILACIONES / PERMISOS</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-bold">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 uppercase mb-1 tracking-wider">Fecha de Inicio</label>
+                        <input type="date" id="rep-desde" class="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 uppercase mb-1 tracking-wider">Fecha de Fin</label>
+                        <input type="date" id="rep-hasta" class="w-full p-2.5 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none">
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="generarReporteImpresionAvanzado()" class="w-full py-2.5 btn-blue-metal text-white font-bold rounded-xl uppercase tracking-wider"><i class="fas fa-gears mr-1"></i> Compilar Acta SIAPA</button>
+                    </div>
+                </div>
+            </div>
+            <div id="print-report-zone" class="hidden bg-white text-slate-900 p-2 rounded-xl"></div>
+        </div>
+
+        <div id="page-carnet" class="page-view space-y-6 hidden">
+            <div class="glass-panel p-6 rounded-2xl space-y-6">
+                <div class="no-print space-y-4">
+                    <div>
+                        <h2 class="text-lg font-black text-white uppercase tracking-wider">Acreditación Escolar Inteligente (Granate y Blanco)</h2>
+                        <p class="text-xs text-slate-400">Configure los datos de la autoridad institucional y proceda con el Criterio de Emisión masivo o filtrado.</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-950/80 p-4 rounded-xl border border-slate-800 text-xs font-bold">
+                        <div>
+                            <label class="block text-[10px] text-blue-400 uppercase mb-1">Criterio de Emisión</label>
+                            <select id="carnet-filtro-tipo" onchange="alternarCamposCarnet()" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none">
+                                <option value="todos">EMITIR TODA LA MATRÍCULA</option>
+                                <option value="individual">INDIVIDUAL POR CÉDULA</option>
+                                <option value="seccion">FILTRAR POR SECCIÓN</option>
+                                <option value="ano">FILTRAR POR AÑO ESCOLARES</option>
+                            </select>
+                        </div>
+                        <div id="carnet-campo-dinamico" class="hidden"></div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 uppercase mb-1">Foto por Defecto (Opcional)</label>
+                            <input type="file" id="carnet-avatar-file" onchange="procesarFotoBaseCarnet(this)" class="w-full text-[11px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded file:bg-slate-800 file:text-white cursor-pointer">
+                        </div>
+                        <div class="flex items-end">
+                            <button onclick="renderCarnets()" class="w-full py-2 btn-blue-metal text-white font-bold rounded-lg uppercase tracking-wider text-center"><i class="fas fa-arrows-rotate mr-1"></i> Generar Bloque</button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-end">
+                        <button onclick="window.print()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl uppercase flex items-center gap-2">
+                            <i class="fas fa-print"></i> Mandar a Impresión Imprenta
+                        </button>
+                    </div>
+                </div>
+
+                <div id="box-carnets" class="carnet-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 p-2 rounded-xl"></div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Configuración global de PDF.js worker nativo
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+
+        // MALLA CURRICULAR Y PLANES DE ESTUDIO NATIVOS DE LA REPÚBLICA POR AÑO ESCOLARES
+        const MALLA_CURRICULAR = {
+            "1": [
+                { materia: "Arte y Patrimonio", horas: 4 },
+                { materia: "Castellano", horas: 4 },
+                { materia: "Ciencias Naturales", horas: 6 },
+                { materia: "Educación Física", horas: 6 },
+                { materia: "Geografía, Historia y Ciudadanía", horas: 6 },
+                { materia: "Inglés y otras Lenguas Extranjeras", horas: 6 },
+                { materia: "Matemáticas", horas: 4 },
+                { materia: "Orientación y Convivencia", horas: 2 },
+                { materia: "Grupos de creación, recreación y Producción", horas: 6 }
+            ],
+            "2": [
+                { materia: "Arte y Patrimonio", horas: 4 },
+                { materia: "Castellano", horas: 4 },
+                { materia: "Ciencias Naturales", horas: 6 },
+                { materia: "Educación Física", horas: 6 },
+                { materia: "Geografía, Historia y Ciudadanía", horas: 6 },
+                { materia: "Inglés y otras Lenguas Extranjeras", horas: 6 },
+                { materia: "Matemáticas", horas: 4 },
+                { materia: "Orientación y Convivencia", horas: 2 },
+                { materia: "Grupos de creación, recreación y Producción", horas: 6 }
+            ],
+            "3": [
+                { materia: "Castellano", horas: 4 },
+                { materia: "Biología", horas: 4 },
+                { materia: "Física", horas: 4 },
+                { materia: "Química", horas: 4 },
+                { materia: "Educación Física", horas: 6 },
+                { materia: "Geografía, Historia y Ciudadanía", horas: 6 },
+                { materia: "Inglés y otras Lenguas Extranjeras", horas: 6 },
+                { materia: "Matemáticas", horas: 4 },
+                { materia: "Orientación y Convivencia", horas: 2 },
+                { materia: "Grupos de creación, recreación y Producción", horas: 6 }
+            ],
+            "4": [
+                { materia: "Castellano", horas: 4 },
+                { materia: "Biología", horas: 4 },
+                { materia: "Física", horas: 4 },
+                { materia: "Química", horas: 4 },
+                { materia: "Educación Física", horas: 6 },
+                { materia: "Formación para la Soberanía Nacional", horas: 2 },
+                { materia: "Geografía, Historia y Ciudadanía", horas: 4 },
+                { materia: "Inglés y otras Lenguas Extranjeras", horas: 6 },
+                { materia: "Matemáticas", horas: 4 },
+                { materia: "Orientación y Convivencia", horas: 2 },
+                { materia: "Grupos de creación, recreación y Producción", horas: 6 }
+            ],
+            "5": [
+                { materia: "Castellano", horas: 4 },
+                { materia: "Biología", horas: 4 },
+                { materia: "Física", horas: 4 },
+                { materia: "Química", horas: 4 },
+                { materia: "Ciencias de la Tierra", horas: 2 },
+                { materia: "Educación Física", horas: 6 },
+                { materia: "Formación para la Soberanía Nacional", horas: 2 },
+                { materia: "Geografía, Historia y Ciudadanía", horas: 4 },
+                { materia: "Inglés y otras Lenguas Extranjeras", horas: 4 },
+                { materia: "Matemáticas", horas: 4 },
+                { materia: "Orientación y Convivencia", horas: 2 },
+                { materia: "Grupos de creación, recreación y Producción", horas: 6 }
+            ]
+        };
+
+        // CONFIGURACIÓN DE BLOQUES REALES INSTITUCIONALES (NATIVO 12 BLOQUES)
+        const BLOQUES_REALES = [
+            { id: "B1", label: "1ER BLOQUE (7:15 – 7:40)", esPedagogico: true },
+            { id: "B2", label: "2DO BLOQUE (7:40 – 8:05)", esPedagogico: true },
+            { id: "B3", label: "3ER BLOQUE (8:05 – 8:30)", esPedagogico: true },
+            { id: "B4", label: "4TO BLOQUE (8:30 – 8:55)", esPedagogico: true },
+            { id: "B5", label: "5TO BLOQUE (8:55 – 9:20)", esPedagogico: true },
+            { id: "B6", label: "6TO BLOQUE (9:20 – 9:45)", esPedagogico: true },
+            { id: "B7", label: "7MO BLOQUE (10:10 – 10:35)", esPedagogico: true },
+            { id: "B8", label: "8VO BLOQUE (10:35 – 11:00)", esPedagogico: true },
+            { id: "B9", label: "9NO BLOQUE (11:00 – 11:25)", esPedagogico: true },
+            { id: "B10", label: "10MO BLOQUE (11:25 – 11:50)", esPedagogico: true },
+            { id: "B11", label: "11VO BLOQUE (11:50 – 12:15)", esPedagogico: true },
+            { id: "B12", label: "12VO BLOQUE (12:15 – 12:40)", esPedagogico: true }
+        ];
+
+        // BASE DE DATOS ESTRUCTURAL
+        let db = JSON.parse(localStorage.getItem('sat_smith_v19_5_db')) || {
+            estudiantes: [],
+            docentes: [],
+            asistencias: {}, 
+            horarios: {},
+            guias: {} 
+        };
+
+        let config = JSON.parse(localStorage.getItem('sat_smith_v19_5_config')) || {
+            l1: "REPÚBLICA BOLIVARIANA DE VENEZUELA",
+            l2: "MINISTERIO DEL PODER POPULAR PARA LA EDUCACIÓN",
+            l3: "U. E. N. “ALBERTO SMITH” — CÓDIGO 007911265",
+            l4: "VILLA DE CURA, ESTADO ARAGUA",
+            director: "DIRECCIÓN DEL PLANTEL",
+            director_ci: "V-12345678",
+            director_tlf: "04124224876",
+            logo: "",
+            fondo: "",
+            msg_educativo: "La educación es el encendido de una llama, no el llenado de un recipiente."
+        };
+
+        const PASS_INIT = "NEWTON123456789";
+        const PASS_CRITIC = "8139773";
+        let currentChartInstance = null;
+        let carnetGlobalAvatar = ""; 
+        let currentKardexCI = null;
+        let currentKardexType = null;
+
+        const DIAS_MAPA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+        function save() {
+            localStorage.setItem('sat_smith_v19_5_db', JSON.stringify(db));
+            calcularMétricasDash();
+            renderDashboardSecciones();
+        }
+
+        function checkLogin() {
+            if(document.getElementById('admin-pass').value === PASS_INIT) {
+                document.getElementById('login-overlay').classList.add('hidden');
+                initApp();
+            } else {
+                alert("Clave de inicialización errónea.");
+            }
+        }
+
+        function solicitarClaveCritica() {
+            let p = prompt("ACCESO PROTEGIDO DIRECTIVO. Ingrese Clave de Acción Crítica Directiva:");
+            return p === PASS_CRITIC;
+        }
+
+        function initApp() {
+            document.getElementById('cfg-l1').value = config.l1;
+            document.getElementById('cfg-l2').value = config.l2;
+            document.getElementById('cfg-l3').value = config.l3;
+            document.getElementById('cfg-l4').value = config.l4;
+            document.getElementById('cfg-director').value = config.director || "DIRECCIÓN DEL PLANTEL";
+            document.getElementById('cfg-director-ci').value = config.director_ci || "V-12345678";
+            document.getElementById('cfg-director-tlf').value = config.director_tlf || "04124224876";
+            document.getElementById('cfg-msg-educativo').value = config.msg_educativo || "";
+            document.getElementById('dash-educativo-msg').innerText = config.msg_educativo || "";
+            document.getElementById('side-inst-name').innerText = config.l3;
+            
+            if(config.logo) {
+                document.getElementById('preview-logo').innerHTML = `<img src="${config.logo}" class="w-full h-full object-cover">`;
+                document.getElementById('sidebar-logo-container').innerHTML = `<img src="${config.logo}" class="w-full h-full object-cover">`;
+            }
+            applyDynamicFondo();
+
+            document.getElementById('asist-fecha').value = new Date().toISOString().split('T')[0];
+            document.getElementById('rep-desde').value = new Date().toISOString().split('T')[0];
+            document.getElementById('rep-hasta').value = new Date().toISOString().split('T')[0];
+            
+            let hBloqueSel = document.getElementById('horario-bloque');
+            if (hBloqueSel) {
+                hBloqueSel.innerHTML = "";
+                BLOQUES_REALES.filter(b => b.esPedagogico).forEach(b => {
+                    hBloqueSel.innerHTML += `<option value="${b.id}">${b.label}</option>`;
+                });
+            }
+
+            if(!db.guias) db.guias = {};
+            if(!db.horarios) db.horarios = {};
+            
+            calcularMétricasDash();
+            actualizarSelectoresFiltros();
+            alternarFiltrosReporte();
+            alternarCamposCarnet();
+            renderDashboardSecciones();
+            initSelectoresNutricionExpan();
+            initModuloNutricionPromociones();
+        }
+
+        function applyDynamicFondo() {
+            if(config.fondo) {
+                document.body.style.backgroundImage = `radial-gradient(circle at 50% 50%, rgba(3, 7, 18, 0.88), rgba(15, 23, 42, 0.94)), url('${config.fondo}')`;
+            } else {
+                document.body.style.backgroundImage = `radial-gradient(circle at 50% 50%, rgba(3, 7, 18, 0.88), rgba(15, 23, 42, 0.94)), url('https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=1920&auto=format&fit=crop')`;
+            }
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page-view').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`page-${id}`).classList.remove('hidden');
+            document.querySelectorAll('nav ul li').forEach(li => li.className = "flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer text-slate-300 hover:bg-white/5");
+            const currentNav = document.getElementById(`nav-${id}`);
+            if(currentNav) currentNav.className = "flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer bg-blue-900/40 border border-blue-500/20 text-white font-bold";
+
+            if(id === 'asistencia') cargarMatrizAsistencia();
+            if(id === 'botes') renderBotes();
+            if(id === 'horarios') initModuloHorarios();
+            if(id === 'carnet') renderCarnets();
+            if(id === 'nutricion') { initSelectoresNutricionExpan(); initModuloNutricionPromociones(); }
+        }
+
+        function showPageProtected(id) {
+            if (solicitarClaveCritica()) {
+                showPage(id);
+            } else {
+                alert("Acceso denegado. Se requiere autenticación directiva de nivel superior.");
+            }
+        }
+
+        function calcularMétricasDash() {
+            document.getElementById('dash-est').innerText = db.estudiantes.length;
+            document.getElementById('dash-doc').innerText = db.docentes.length;
+            let h = 0; db.docentes.forEach(d => h += parseInt(d.horas || 0));
+            document.getElementById('dash-horas').innerText = h + "h";
+            document.getElementById('dash-secc').innerText = [...new Set(db.estudiantes.map(e => e.seccion))].length;
+        }
+
+        function renderDashboardSecciones() {
+            const container = document.getElementById('dash-secciones-botones');
+            if(!container) return; container.innerHTML = "";
+            let secciones = [...new Set(db.estudiantes.map(e => e.seccion))].sort();
+            if(secciones.length === 0) {
+                container.innerHTML = `<span class="text-xs italic text-slate-500">Sin secciones registradas.</span>`;
+                return;
+            }
+            secciones.forEach(s => {
+                let totalAlumnos = db.estudiantes.filter(e => e.seccion === s).length;
+                container.innerHTML += `
+                    <button onclick="verSeccionDesdeDash('${s}')" class="px-3 py-1.5 bg-slate-900 border border-slate-700 hover:border-blue-500 rounded-lg text-[10px] font-bold text-slate-300 flex items-center gap-2 transition-all">
+                        <i class="fas fa-folder text-blue-400"></i> SECCIÓN ${s} <span class="bg-blue-950 text-blue-400 px-1.5 py-0.2 rounded font-mono">${totalAlumnos}</span>
+                    </button>
+                `;
+            });
+        }
+
+        function verSeccionDesdeDash(sec) {
+            showPage('botes');
+            let ano = sec.charAt(0);
+            let select = document.getElementById('botes-filtro');
+            if(select) { select.value = ano; renderBotes(); }
+        }
+
+        function actualizarSelectoresFiltros() {
+            let secciones = [...new Set(db.estudiantes.map(e => e.seccion))].sort();
+            let asistFiltro = document.getElementById('asist-target');
+            asistFiltro.innerHTML = '<option value="all">TODAS LAS SECCIONES</option>';
+            secciones.forEach(s => asistFiltro.innerHTML += `<option value="${s}">SECCIÓN ${s}</option>`);
+        }
+
+        function initSelectoresNutricionExpan() {
+            let secciones = [...new Set(db.estudiantes.map(e => e.seccion))].sort();
+            let secGuias = document.getElementById('nut-guias-seccion');
+            let secTraslado = document.getElementById('nut-traslado-destino');
+            let docGuias = document.getElementById('nut-guias-docente');
+
+            if(secGuias && secTraslado) {
+                secGuias.innerHTML = ""; secTraslado.innerHTML = "";
+                secciones.forEach(s => {
+                    secGuias.innerHTML += `<option value="${s}">SECCIÓN ${s}</option>`;
+                    secTraslado.innerHTML += `<option value="${s}">SECCIÓN ${s}</option>`;
+                });
+            }
+            if(docGuias) {
+                docGuias.innerHTML = "";
+                db.docentes.forEach(d => {
+                    docGuias.innerHTML += `<option value="${d.ci}">${d.nombre} (${d.materia})</option>`;
+                });
+            }
+        }
+
+        function procesarLogoFile(input) {
+            const file = input.files[0]; if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                config.logo = e.target.result;
+                document.getElementById('preview-logo').innerHTML = `<img src="${config.logo}" class="w-full h-full object-cover">`;
+                document.getElementById('sidebar-logo-container').innerHTML = `<img src="${config.logo}" class="w-full h-full object-cover">`;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function procesarFondoFile(input) {
+            const file = input.files[0]; if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                config.fondo = e.target.result;
+                applyDynamicFondo();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function procesarFotoBaseCarnet(input) {
+            const file = input.files[0]; if(!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) { carnetGlobalAvatar = e.target.result; };
+            reader.readAsDataURL(file);
+        }
+
+        function guardarConfig() {
+            config.l1 = document.getElementById('cfg-l1').value.trim().toUpperCase();
+            config.l2 = document.getElementById('cfg-l2').value.trim().toUpperCase();
+            config.l3 = document.getElementById('cfg-l3').value.trim().toUpperCase();
+            config.l4 = document.getElementById('cfg-l4').value.trim().toUpperCase();
+            config.director = document.getElementById('cfg-director').value.trim().toUpperCase();
+            config.director_ci = document.getElementById('cfg-director-ci').value.trim().toUpperCase();
+            config.director_tlf = document.getElementById('cfg-director-tlf').value.trim().toUpperCase();
+            config.msg_educativo = document.getElementById('cfg-msg-educativo').value.trim();
+            
+            localStorage.setItem('sat_smith_v19_5_config', JSON.stringify(config));
+            document.getElementById('side-inst-name').innerText = config.l3;
+            document.getElementById('dash-educativo-msg').innerText = config.msg_educativo;
+            alert("Parámetros de entorno e imágenes vinculados exitosamente.");
+        }
+
+        function cargarMatrizAsistencia() {
+            const fechaVal = document.getElementById('asist-fecha').value;
+            const filterSec = document.getElementById('asist-target').value;
+            const tbody = document.getElementById('asist-table-body');
+            const thDin = document.getElementById('th-dinamico');
+            const bannerTxt = document.getElementById('asist-txt-dia');
+            const vacioBox = document.getElementById('asist-vacio-horario-box');
+            const btnSave = document.getElementById('asist-btn-container-save');
+
+            tbody.innerHTML = '';
+            vacioBox.classList.add('hidden');
+            btnSave.classList.remove('hidden');
+
+            if(!fechaVal) return;
+
+            let dateObj = new Date(fechaVal + 'T00:00:00');
+            let diaTexto = DIAS_MAPA[dateObj.getDay()];
+            bannerTxt.innerText = `Día Detectado: ${diaTexto.toUpperCase()}`;
+
+            if(diaTexto === "Sábado" || diaTexto === "Domingo") {
+                vacioBox.classList.remove('hidden');
+                btnSave.classList.add('hidden');
+                return;
+            }
+
+            if(!db.asistencias[fechaVal]) db.asistencias[fechaVal] = { est: {}, doc: {} };
+
+            let seccionesConClaseEseDia = [];
+
+            Object.keys(db.horarios).forEach(sec => {
+                Object.keys(db.horarios[sec]).forEach(bloqueKey => {
+                    if(bloqueKey.startsWith(diaTexto)) {
+                        seccionesConClaseEseDia.push(sec);
+                    }
+                });
+            });
+
+            seccionesConClaseEseDia = [...new Set(seccionesConClaseEseDia)];
+
+            thDin.innerText = "Ubicación / Sección";
+            
+            let listado = db.estudiantes.filter(e => {
+                let cumpleFiltroSec = (filterSec === 'all' || e.seccion === filterSec);
+                let tieneClaseHoy = seccionesConClaseEseDia.includes(e.seccion);
+                return cumpleFiltroSec && tieneClaseHoy;
+            });
+
+            if(listado.length === 0) {
+                vacioBox.classList.remove('hidden');
+                btnSave.classList.add('hidden');
+                return;
+            }
+
+            let total = listado.length; let i = 0;
+            function renderChunkEstudiantes() {
+                let end = Math.min(i + 40, total); let htmlBuffer = "";
+                for(; i < end; i++) {
+                    let e = listado[i];
+                    let current = db.asistencias[fechaVal].est[e.ci] || { st: 'A', obs: '' };
+                    htmlBuffer += `
+                        <tr class="hover:bg-slate-900/60 border-b border-slate-800">
+                            <td class="p-3 font-mono font-bold text-red-400">${e.ci}</td>
+                            <td class="p-3 uppercase text-white">${e.nombre}</td>
+                            <td class="p-3 font-bold text-slate-400 text-[11px]">${e.seccion}</td>
+                            <td class="p-3">
+                                <select name="st-${e.ci}" onchange="evaluarEstadoEstudiante('${e.ci}', this.value)" class="w-full p-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-bold text-white focus:outline-none">
+                                    <option value="A" ${current.st==='A'?'selected':''}>Asistencia (A)</option>
+                                    <option value="F" ${current.st==='F'?'selected':''}>Inasistencia (F)</option>
+                                    <option value="R" ${current.st==='R'?'selected':''}>Retardo (R)</option>
+                                    <option value="J" ${current.st==='J'?'selected':''}>Jubilación (J)</option>
+                                </select>
+                                <div id="obs-container-${e.ci}" class="text-[10px] text-red-400 font-mono mt-1 ${current.obs?'':'hidden'}">Obs: ${current.obs || ''}</div>
+                            </td>
+                        </tr>`;
+                }
+                tbody.innerHTML += htmlBuffer;
+                if(i < total) { requestAnimationFrame(renderChunkEstudiantes); }
+            }
+            renderChunkEstudiantes();
+        }
+
+        function evaluarEstadoEstudiante(ci, val) {
+            if(val === 'J') {
+                document.getElementById('jub-student-ci').value = ci;
+                document.getElementById('jub-materia').value = '';
+                document.getElementById('jub-profesor').value = '';
+                document.getElementById('jub-hora').value = '';
+                document.getElementById('modal-jubilacion').classList.remove('hidden');
+            } else {
+                let div = document.getElementById(`obs-container-${ci}`);
+                if(div) div.classList.add('hidden');
+            }
+        }
+
+        function cerrarModalJubilacion(guardarObs) {
+            const ci = document.getElementById('jub-student-ci').value;
+            const modal = document.getElementById('modal-jubilacion'); modal.classList.add('hidden');
+
+            if(guardarObs) {
+                let mat = document.getElementById('jub-materia').value.trim().toUpperCase();
+                let prof = document.getElementById('jub-profesor').value.trim().toUpperCase();
+                let hora = document.getElementById('jub-hora').value.trim().toUpperCase();
+                let obsText = `${mat} / ${prof} / ${hora}`;
+                
+                let div = document.getElementById(`obs-container-${ci}`);
+                if(div) {
+                    div.innerText = `Obs: ${obsText}`;
+                    div.classList.remove('hidden');
+                    div.dataset.obs = obsText;
+                }
+            } else {
+                document.querySelector(`select[name="st-${ci}"]`).value = 'A';
+            }
+        }
+
+        function guardarAsistenciaDiaria() {
+            const fecha = document.getElementById('asist-fecha').value;
+            if(!fecha) return alert("Estipule la fecha de control.");
+
+            if(!db.asistencias[fecha]) db.asistencias[fecha] = { est: {}, doc: {} };
+
+            db.estudiantes.forEach(e => {
+                const el = document.querySelector(`select[name="st-${e.ci}"]`);
+                if(el) {
+                    let div = document.getElementById(`obs-container-${e.ci}`);
+                    let obsData = (el.value === 'J' && div) ? div.dataset.obs || '' : '';
+                    db.asistencias[fecha].est[e.ci] = { st: el.value, obs: obsData };
+                }
+            });
+            save(); alert("Control de asistencia grabado de forma síncrona.");
+        }
+
+        function initModuloHorarios() {
+            let seccSel = document.getElementById('horario-seccion-select');
+            let viewSec = document.getElementById('view-horario-sec');
+            seccSel.innerHTML = ''; viewSec.innerHTML = '';
+            let secciones = [...new Set(db.estudiantes.map(e => e.seccion))].sort();
+            secciones.forEach(s => {
+                let opt = `<option value="${s}">SECCIÓN ${s}</option>`;
+                seccSel.innerHTML += opt; viewSec.innerHTML += opt;
+            });
+
+            let docSel = document.getElementById('horario-docente-select');
+            let viewDoc = document.getElementById('view-horario-doc');
+            let segDoc = document.getElementById('seg-docente-select');
+            
+            docSel.innerHTML = ''; viewDoc.innerHTML = ''; segDoc.innerHTML = '';
+            
+            db.docentes.sort((a,b)=>a.nombre.localeCompare(b.nombre)).forEach(d => {
+                docSel.innerHTML += `<option value="${d.ci}">${d.nombre} (${d.materia})</option>`;
+                viewDoc.innerHTML += `<option value="${d.ci}">${d.nombre}</option>`;
+                segDoc.innerHTML += `<option value="${d.ci}">${d.nombre} — C.I: ${d.ci}</option>`;
+            });
+
+            mostrarPreviaHorasDocente();
+        }
+
+        function mostrarPreviaHorasDocente() {
+            const ci = document.getElementById('seg-docente-select').value;
+            if(!ci) return;
+            let d = db.docentes.find(doc => doc.ci === ci);
+            if(d) {
+                document.getElementById('seg-horas-base').value = d.horas || '0';
+                document.getElementById('seg-horas-acad').value = d.horasAcad || '';
+                document.getElementById('seg-ano-acad').value = d.anoAsignado || '';
+                document.getElementById('seg-seccion-acad').value = d.seccionAsignada || '';
+                document.getElementById('seg-cargo-admin').value = d.cargoAdmin || 'NINGUNO';
+                document.getElementById('seg-horas-admin').value = d.horasAdmin || '';
+                
+                // SINCRONIZACIÓN INTELIGENTE CON MALLA: Sugerir automáticamente si el docente dicta materias de la malla oficial
+                if(!d.horasAcad && d.anoAsignado && MALLA_CURRICULAR[d.anoAsignado]) {
+                    let materiaOficial = MALLA_CURRICULAR[d.anoAsignado].find(m => m.materia.toUpperCase().includes(d.materia.toUpperCase()) || d.materia.toUpperCase().includes(m.materia.toUpperCase()));
+                    if(materiaOficial) {
+                        document.getElementById('seg-horas-acad').value = materiaOficial.horas;
+                    }
+                }
+            }
+        }
+
+        function guardarSegmentacionHoraria() {
+            const ci = document.getElementById('seg-docente-select').value;
+            if(!ci) return;
+
+            let d = db.docentes.find(doc => doc.ci === ci);
+            let hBase = parseInt(d.horas || 0);
+            let hAcad = parseInt(document.getElementById('seg-horas-acad').value || 0);
+            let hAdmin = parseInt(document.getElementById('seg-horas-admin').value || 0);
+            let cargo = document.getElementById('seg-cargo-admin').value;
+            
+            let anoAcad = document.getElementById('seg-ano-acad').value;
+            let seccionAcad = document.getElementById('seg-seccion-acad').value;
+
+            if((hAcad + hAdmin) > hBase) {
+                return alert(`Error administrativo: La suma de horas académicas (${hAcad}h) y administrativas (${hAdmin}h) excede las horas base del docente en sistema (${hBase}h).`);
+            }
+
+            // SINCRONIZACIÓN Y VALIDACIÓN CON MALLA CURRICULAR NATIVA
+            if(anoAcad && MALLA_CURRICULAR[anoAcad]) {
+                let planAsignatura = MALLA_CURRICULAR[anoAcad].find(m => m.materia.toUpperCase().includes(d.materia.toUpperCase()) || d.materia.toUpperCase().includes(m.materia.toUpperCase()));
+                if(planAsignatura && hAcad !== planAsignatura.horas) {
+                    if(!confirm(`Aviso de Malla: Según el plan nacional, la asignatura "${planAsignatura.materia}" para ${anoAcad}° Año requiere legalmente [${planAsignatura.horas}h] semanales. Usted estipuló [${hAcad}h]. ¿Desea continuar con esta configuración personalizada?`)) {
+                        return;
+                    }
+                }
+            }
+
+            d.horasAcad = hAcad;
+            d.horasAdmin = hAdmin;
+            d.cargoAdmin = cargo;
+            d.anoAsignado = anoAcad;
+            d.seccionAsignada = seccionAcad;
+
+            save();
+            alert(`Sincronización Exitosa: Se desglosó la carga de ${d.nombre}.\n• Académicas: ${hAcad}h ${anoAcad ? '('+anoAcad+'° Año - '+seccionAcad+')' : ''}\n• Administrativas: ${hAdmin}h en rol [${cargo}]`);
+        }
+
+        function asignarBloqueHorario() {
+            const seccion = document.getElementById('horario-seccion-select').value;
+            const docCi = document.getElementById('horario-docente-select').value;
+            const dia = document.getElementById('horario-dia').value;
+            const bloque = document.getElementById('horario-bloque').value;
+
+            if(!seccion || !docCi || !bloque) return alert("Complete los parámetros.");
+            let doc = db.docentes.find(d => d.ci === docCi);
+
+            if(!db.horarios[seccion]) db.horarios[seccion] = {};
+            db.horarios[seccion][`${dia}-${bloque}`] = { docCi, materia: doc.materia };
+            
+            save();
+            alert(`Sincronizado: Bloque asignado al docente ${doc.nombre} en la sección ${seccion}`);
+        }
+
+        function renderTablaHorarioSeccion() {
+            const sec = document.getElementById('view-horario-sec').value;
+            const out = document.getElementById('output-horario-seccion');
+            if(!sec || !db.horarios[sec]) return out.innerHTML = "<p class='p-2 text-slate-500 italic'>Sin bloques asignados.</p>";
+
+            let html = `<table class='w-full text-left border border-slate-800 mt-2 bg-slate-900 rounded-lg overflow-hidden text-[10px]'>
+                <thead><tr class='bg-slate-950 text-red-400 font-bold'>
+                <th class='p-2'>Malla / Hora Real</th><th class='p-2'>Lunes</th><th class='p-2'>Martes</th><th class='p-2'>Miércoles</th><th class='p-2'>Jueves</th><th class='p-2'>Viernes</th>
+                </tr></thead><tbody>`;
+            
+            let dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
+
+            BLOQUES_REALES.forEach(b => {
+                html += `<tr class='border-b border-slate-800'><td class='p-2 font-bold text-slate-400'>${b.label}</td>`;
+                dias.forEach(d => {
+                    let cell = db.horarios[sec][`${d}-${b.id}`];
+                    if(cell) {
+                        let prof = db.docentes.find(doc => doc.ci === cell.docCi);
+                        html += `<td class='p-2 bg-red-950/20'><b class='text-white'>${cell.materia}</b><br><span class='text-slate-400 text-[9px]'>${prof ? prof.nombre : ''}</span></td>`;
+                    } else {
+                        html += `<td class='p-2 text-slate-600'>-</td>`;
+                    }
+                });
+                html += `</tr>`;
+            });
+            html += `</tbody></table>`; out.innerHTML = html;
+        }
+
+        function renderTablaHorarioDocente() {
+            const docCi = document.getElementById('view-horario-doc').value;
+            const out = document.getElementById('output-horario-docente'); if(!docCi) return;
+
+            let html = `<table class='w-full text-left border border-slate-800 mt-2 bg-slate-900 rounded-lg overflow-hidden text-[10px]'>
+                <thead><tr class='bg-slate-950 text-emerald-400 font-bold'>
+                <th class='p-2'>Malla / Hora Real</th><th class='p-2'>Lunes</th><th class='p-2'>Martes</th><th class='p-2'>Miércoles</th><th class='p-2'>Jueves</th><th class='p-2'>Viernes</th>
+                </tr></thead><tbody>`;
+
+            let dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
+
+            BLOQUES_REALES.forEach(b => {
+                html += `<tr class='border-b border-slate-800'><td class='p-2 font-bold text-slate-400'>${b.label}</td>`;
+                dias.forEach(d => {
+                    let asignado = false;
+                    Object.keys(db.horarios).forEach(sec => {
+                        let cell = db.horarios[sec][`${d}-${b.id}`];
+                        if(cell && cell.docCi === docCi) {
+                            html += `<td class='p-2 bg-emerald-950/40'><b class='text-white'>SECCIÓN ${sec}</b><br><span class='text-slate-400 text-[9px]'>${cell.materia}</span></td>`;
+                            asignado = true;
+                        }
+                    });
+                    if(!asignado) html += `<td class='p-2 text-slate-600'>-</td>`;
+                });
+                html += `</tr>`;
+            });
+            html += `</tbody></table>`; out.innerHTML = html;
+        }
+
+        // FUNCIÓN AVANZADA: PROCESADOR AUTOMÁTICO DE SECCIONES Y HORARIOS POR ARCHIVO PDF
+        async function procesarHorariosPDF() {
+            const fileInput = document.getElementById('pdf-horario-file');
+            const logDiv = document.getElementById('pdf-status-log');
+            if(!fileInput.files || fileInput.files.length === 0) return alert("Por favor, seleccione un archivo PDF válido.");
+            
+            logDiv.classList.remove('hidden');
+            logDiv.innerText = "Abriendo archivo y extrayendo canales de texto...";
+
+            try {
+                const file = fileInput.files[0];
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+                let fullText = "";
+
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    let page = await pdf.getPage(i);
+                    let content = await page.getTextContent();
+                    let pageText = content.items.map(item => item.str).join(" ");
+                    fullText += " " + pageText;
+                }
+
+                logDiv.innerText = "Estructurando texto... Analizando patrones con Expresiones Regulares.";
+                fullText = fullText.toUpperCase();
+
+                // Regex dinámico para rastrear asignaciones de horarios en el PDF: 
+                // Detecta patrones como: SECCION 1A LUNES B3 MATEMATICA DOCENTE [NOMBRE O CI]
+                // También soporta formatos tabulares mapeados: (LUNES|MARTES|MIÉRCOLES|JUEVES|VIERNES)\s*(B\d+)\s*([A-ZÁÉÍÓÚÑ\s]+)\s*(?:SECCION|SEC)\s*(\d[A-Z])
+                const regexHorario = /(LUNES|MARTES|MIÉRC|MIERCOLES|JUEVES|VIERNES)[\s,.-]+(B\d+)[\s,.-]+([A-ZÁÉÍÓÚÑ\s]{3,30})[\s,.-]+(?:SECCION|SEC|SECC)[\s]*(\d[A-Z])/g;
+                
+                let matches;
+                let bloquesInyectados = 0;
+                let seccionesCreadas = new Set();
+
+                // Si la estructura del archivo contiene mapeos planos por docente:
+                // Ejemplo alternativo en texto: "DOCENTE: CARLOS DIAZ SECCION: 3B DIA: MARTES BLOQUE: B4 MATERIA: FISICA"
+                const regexAlterno = /(?:DOCENTE|PROF):?\s*([A-ZÑ\s]+)\s+(?:SEC|SECCION):?\s*(\d[A-Z])\s+(?:DIA):?\s*(LUNES|MARTES|MIERCOLES|MIÉRC|JUEVES|VIERNES)\s+(?:BLOQUE|HORA):?\s*(B\d+)\s+(?:MATERIA|ASIG):?\s*([A-ZÑ\s]+)/g;
+
+                // Buscador primario
+                while ((matches = regexHorario.exec(fullText)) !== null) {
+                    let dia = matches[1].trim();
+                    if(dia.startsWith("MIÉ") || dia.startsWith("MIE")) dia = "Miércoles";
+                    else dia = dia.charAt(0) + dia.slice(1).toLowerCase();
+
+                    let bloqueId = matches[2].trim();
+                    let materiaStr = matches[3].trim();
+                    let seccionDestino = matches[4].trim();
+
+                    seccionesCreadas.add(seccionDestino);
+
+                    // Tratar de asociar inteligentemente con un docente existente que dicte esa materia
+                    let docenteAsociado = db.docentes.find(d => d.materia.toUpperCase().includes(materiaStr) || materiaStr.includes(d.materia.toUpperCase()));
+                    let docCi = docenteAsociado ? docenteAsociado.ci : "99999999"; // Cédula genérica si no existe en nómina
+
+                    if(!db.horarios[seccionDestino]) db.horarios[seccionDestino] = {};
+                    db.horarios[seccionDestino][`${dia}-${bloqueId}`] = { docCi: docCi, materia: materiaStr };
+                    bloquesInyectados++;
+                }
+
+                // Buscador secundario (si el primario no recopiló suficientes datos debido al formato estructural del PDF)
+                if(bloquesInyectados === 0) {
+                    while ((matches = regexAlterno.exec(fullText)) !== null) {
+                        let profNombre = matches[1].trim();
+                        let seccionDestino = matches[2].trim();
+                        let dia = matches[3].trim();
+                        if(dia.startsWith("MIÉ") || dia.startsWith("MIE")) dia = "Miércoles";
+                        else dia = dia.charAt(0) + dia.slice(1).toLowerCase();
+                        
+                        let bloqueId = matches[4].trim();
+                        let materiaStr = matches[5].trim();
+
+                        seccionesCreadas.add(seccionDestino);
+
+                        let docenteAsociado = db.docentes.find(d => d.nombre.toUpperCase().includes(profNombre) || profNombre.includes(d.nombre.toUpperCase()));
+                        if(!docenteAsociado) {
+                            // Crear el docente de forma automatizada si el PDF lo provee y no existía
+                            let nuevaCi = "F" + Math.floor(10000000 + Math.random() * 90000000);
+                            docenteAsociado = { ci: nuevaCi, nombre: profNombre, horas: "40", materia: materiaStr, horasAcad: 0, horasAdmin: 0, cargoAdmin: 'NINGUNO' };
+                            db.docentes.push(docenteAsociado);
+                        }
+
+                        if(!db.horarios[seccionDestino]) db.horarios[seccionDestino] = {};
+                        db.horarios[seccionDestino][`${dia}-${bloqueId}`] = { docCi: docenteAsociado.ci, materia: materiaStr };
+                        bloquesInyectados++;
+                    }
+                }
+
+                if(bloquesInyectados > 0) {
+                    save();
+                    actualizarSelectoresFiltros();
+                    initModuloHorarios();
+                    logDiv.innerText = `Éxito: Se procesaron ${bloquesInyectados} bloques horarios automatizados y se mapearon [${seccionesCreadas.size}] secciones únicas desde el PDF.`;
+                    alert("¡Inyección síncrona de PDF finalizada exitosamente!");
+                } else {
+                    logDiv.innerText = "Análisis completo: No se detectó un patrón de matriz horaria compatible en el texto plano del PDF.";
+                    alert("No se pudieron extraer bloques estructurados. Verifique que el archivo PDF contenga datos legibles en formato de texto y no escaneado como imagen.");
+                }
+
+            } catch (err) {
+                console.error(err);
+                logDiv.innerText = "Error crítico durante la lectura del PDF binario.";
+                alert("Error de procesamiento de archivo.");
+            }
+        }
+
+        function initModuloNutricionPromociones() {
+            let pSec = document.getElementById('nut-prom-seccion');
+            if(pSec) {
+                pSec.innerHTML = "";
+                let secciones = [...new Set(db.estudiantes.map(e => e.seccion))].sort();
+                secciones.forEach(s => pSec.innerHTML += `<option value="${s}">SECCIÓN ${s}</option>`);
+                cargarListaPromocionSeccion();
+            }
+        }
+
+        function cargarListaPromocionSeccion() {
+            const sec = document.getElementById('nut-prom-seccion').value;
+            const tbody = document.getElementById('nut-prom-list-body');
+            tbody.innerHTML = "";
+            if(!sec) return;
+
+            let alumnos = db.estudiantes.filter(e => e.seccion === sec).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+            if(alumnos.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="p-2 text-center text-slate-500 italic">Sin alumnos en esta sección.</td></tr>`;
+                return;
+            }
+
+            alumnos.forEach(e => {
+                tbody.innerHTML += `<tr class="border-b border-slate-800 hover:bg-slate-800/40">
+                    <td class="p-2 font-mono font-bold text-slate-400">${e.ci}</td>
+                    <td class="p-2 uppercase text-white font-medium">${e.nombre}</td>
+                    <td class="p-2 text-center">
+                        <input type="checkbox" data-ci="${e.ci}" checked class="w-4 h-4 rounded text-emerald-500 bg-slate-950 border-slate-700 focus:ring-0 cursor-pointer">
+                    </td>
+                </tr>`;
+            });
+        }
+
+        function ejecutarPromocionSeccionEspecifica() {
+            const sec = document.getElementById('nut-prom-seccion').value;
+            if(!sec) return;
+            if(!confirm(`¿Confirma procesar de forma dirigida el cierre de periodo para la Sección ${sec}?`)) return;
+
+            let checks = document.querySelectorAll('#nut-prom-list-body input[type="checkbox"]');
+            let promovidos = 0; let repitientes = 0;
+
+            checks.forEach(chk => {
+                let ci = chk.dataset.ci;
+                let est = db.estudiantes.find(e => e.ci === ci);
+                if(est) {
+                    if(chk.checked) {
+                        let anoActual = parseInt(est.seccion.charAt(0));
+                        let letra = est.seccion.substring(1);
+                        if(!isNaN(anoActual)) {
+                            if (anoActual < 5) est.seccion = (anoActual + 1) + letra;
+                            else est.seccion = "EGRESADO";
+                        }
+                        est.repitiente = "NO"; promovidos++;
+                    } else {
+                        est.repitiente = "SI"; repitientes++;
+                    }
+                }
+            });
+
+            save(); actualizarSelectoresFiltros(); initModuloNutricionPromociones();
+            alert(`Cierre Controlado de la Sección ${sec} Ejecutado:\n• Alumnos Promovidos: ${promovidos}\n• Alumnos Retenidos (Marcados Repitientes): ${repitientes}`);
+        }
+
+        function asignarDocenteGuiaBote() {
+            const seccion = document.getElementById('nut-guias-seccion').value;
+            const docCi = document.getElementById('nut-guias-docente').value;
+            if(!seccion || !docCi) return alert("Parámetros incompletos.");
+            let prof = db.docentes.find(d => d.ci === docCi);
+            if(!db.guias) db.guias = {};
+            db.guias[seccion] = prof.nombre; save();
+            alert(`Sincronizado: ${prof.nombre} asignado como Docente Guía de la Sección ${seccion}`);
+        }
+
+        function ejecutarTrasladoSeccion() {
+            const ci = document.getElementById('nut-traslado-ci').value.trim();
+            const destino = document.getElementById('nut-traslado-destino').value;
+            if(!ci || !destino) return alert("Introduzca Cédula y Sección destino.");
+            let est = db.estudiantes.find(e => e.ci === ci);
+            if(!est) return alert("Estudiante no localizado en la matrícula.");
+            let origen = est.seccion; est.seccion = destino; save();
+            document.getElementById('nut-traslado-ci').value = "";
+            alert(`Traslado Exitoso: El alumno ${est.nombre} fue movido de la Sección ${origen} a la Sección ${destino}.`);
+        }
+
+        function cargarFichaParaEditar() {
+            const ci = document.getElementById('nutricion-search-ci').value.trim();
+            const type = document.getElementById('nutricion-search-type').value;
+            const formBox = document.getElementById('nutricion-form-box');
+            const campos = document.getElementById('nutricion-campos-dinamicos');
+            const horarioWrapper = document.getElementById('nut-docente-horario-wrapper');
+
+            if(!ci) return;
+            formBox.classList.add('hidden');
+            horarioWrapper.classList.add('hidden');
+
+            if(type === 'est') {
+                let idx = db.estudiantes.findIndex(e => e.ci === ci); if(idx === -1) return alert("Estudiante no registrado.");
+                let e = db.estudiantes[idx];
+                document.getElementById('nut-idx').value = idx; document.getElementById('nut-type').value = 'est';
+                campos.innerHTML = `
+                    <div><label class="block mb-1 text-slate-400">Cédula</label><input type="text" id="n-ci" value="${e.ci}" class="w-full p-2 bg-slate-950 border border-slate-700 text-white rounded font-mono focus:outline-none"></div>
+                    <div><label class="block mb-1 text-slate-400">Apellidos y Nombres</label><input type="text" id="n-nombre" value="${e.nombre}" class="w-full p-2 bg-slate-950 border border-slate-700 text-white rounded uppercase font-bold focus:outline-none"></div>
+                    <div><label class="block mb-1 text-slate-400">Año Sección</label><input type="text" id="n-seccion" value="${e.seccion}" class="w-full p-2 bg-slate-950 border border-slate-700 text-blue-400 rounded uppercase font-black focus:outline-none"></div>
+                    <div><label class="block mb-1 text-slate-400">Género (M/F)</label><input type="text" id="n-genero" value="${e.genero}" class="w-full p-2 bg-slate-950 border border-slate-700 text-white rounded uppercase focus:outline-none"></div>
+                    <div><label class="block mb-1 text-slate-400">¿Es Alumno Repitiente? (SI/NO)</label><input type="text" id="n-rep" value="${e.repitiente || 'NO'}" class="w-full p-2 bg-slate-950 border border-slate-700 text-red-500 font-bold rounded uppercase focus:outline-none"></div>`;
+                formBox.classList.remove('hidden');
+            } else {
+                let idx = db.docentes.findIndex(d => d.ci === ci); if(idx === -1) return alert("Docente no registrado.");
+                let d = db.docentes[idx];
+                document.getElementById('nut-idx').value = idx; document.getElementById('nut-type').value = 'doc';
+                
+                campos.innerHTML = `
+                    <div><label class="block mb-1 text-slate-400">Cédula</label><input type="text" id="n-ci" value="${d.ci}" class="w-full p-2 bg-slate-950 border border-slate-700 text-white rounded font-mono focus:outline-none"></div>
+                    <div><label class="block mb-1 text-slate-400">Apellidos y Nombres</label><input type="text" id="n-nombre" value="${d.nombre}" class="w-full p-2 bg-slate-950 border border-slate-700 text-white rounded uppercase font-bold focus:outline-none"></div>
+                    <div><label class="block mb-1 text-slate-400">Carga Horaria Base</label><input type="number" id="n-horas" value="${d.horas || 40}" class="w-full p-2 bg-slate-950 border border-slate-700 text-emerald-400 font-bold rounded focus:outline-none"></div>
+                    <div><label class="block mb-1 text-slate-400">Materia Académica Base</label><input type="text" id="n-materia" value="${d.materia}" class="w-full p-2 bg-slate-950 border border-slate-700 text-white rounded uppercase focus:outline-none"></div>
+                    <div>
+                        <label class="block mb-1 text-slate-400">Cargos Directivos / Horas Administrativas</label>
+                        <select id="n-cargoAdmin" class="w-full p-2 bg-slate-950 border border-slate-700 text-white text-xs font-bold rounded focus:outline-none">
+                            <option value="NINGUNO" ${d.cargoAdmin==='NINGUNO'?'selected':''}>NINGUNO (SÓLO DOCENTE DE AULA)</option>
+                            <option value="DIRECTOR (E)" ${d.cargoAdmin==='DIRECTOR (E)'?'selected':''}>DIRECTOR (E)</option>
+                            <option value="SUBDIRECTOR ACADÉMICO" ${d.cargoAdmin==='SUBDIRECTOR ACADÉMICO'?'selected':''}>SUBDIRECTOR ACADÉMICO</option>
+                            <option value="SUBDIRECTOR ADMINISTRATIVO" ${d.cargoAdmin==='SUBDIRECTOR ADMINISTRATIVO'?'selected':''}>SUBDIRECTOR ADMINISTRATIVO</option>
+                            <option value="COORDINADOR SALA SITUACIONAL" ${d.cargoAdmin==='COORDINADOR SALA SITUACIONAL'?'selected':''}>COORDINADOR SALA SITUACIONAL</option>
+                            <option value="COORDINACIÓN HORARIO" ${d.cargoAdmin==='COORDINACIÓN HORARIO'?'selected':''}>COORDINACIÓN HORARIO</option>
+                            <option value="COORDINACIONES PEDAGÓGICAS, PROGRAMAS Y PROYECTOS" ${d.cargoAdmin==='COORDINACIONES PEDAGÓGICAS, PROGRAMAS Y PROYECTOS'?'selected':''}>COORDINACIONES PEDAGÓGICAS, PROGRAMAS Y PROYECTOS</option>
+                            <option value="COORDINADOR MANOS A LA SIEMBRA" ${d.cargoAdmin==='COORDINADOR MANOS A LA SIEMBRA'?'selected':''}>COORDINADOR MANOS A LA SIEMBRA</option>
+                            <option value="COORDINADOR INVESTIGACIÓN" ${d.cargoAdmin==='COORDINADOR INVESTIGACIÓN'?'selected':''}>COORDINADOR INVESTIGACIÓN</option>
+                            <option value="COORDINADOR RECURSOS Y APRENDIZAJE" ${d.cargoAdmin==='COORDINADOR RECURSOS Y APRENDIZAJE'?'selected':''}>COORDINADOR RECURSOS Y APRENDIZAJE</option>
+                            <option value="COORDINADOR ORIENTACIÓN" ${d.cargoAdmin==='COORDINADOR ORIENTACIÓN'?'selected':''}>COORDINADOR ORIENTACIÓN</option>
+                            <option value="COORDINADOR APOYO Y SEGUIMIENTO" ${d.cargoAdmin==='COORDINADOR APOYO Y SEGUIMIENTO'?'selected':''}>COORDINADOR APOYO Y SEGUIMIENTO</option>
+                            <option value="COORDINADOR CULTURA" ${d.cargoAdmin==='COORDINADOR CULTURA'?'selected':''}>COORDINADOR CULTURA</option>
+                        </select>
+                    </div>`;
+
+                let tbody = document.getElementById('nut-horario-bloques-tbody'); tbody.innerHTML = "";
+                let secciones = [...new Set(db.estudiantes.map(e => e.seccion))].sort();
+
+                BLOQUES_REALES.forEach(b => {
+                    let rowHtml = `<tr class="hover:bg-slate-900/60"><td class="p-2 font-bold text-slate-400 leading-tight">${b.label}</td>`;
+                    ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"].forEach(d => {
+                        let celdaValor = "";
+                        Object.keys(db.horarios).forEach(secKey => {
+                            let blockData = db.horarios[secKey][`${d}-${b.id}`];
+                            if(blockData && blockData.docCi === d.ci) celdaValor = secKey;
+                        });
+
+                        rowHtml += `<td class="p-1">
+                            <select data-dia="${d}" data-bloque="${b.id}" class="nut-cell-select w-full bg-slate-950 text-white font-bold p-1 rounded border border-slate-700 text-[10px] focus:outline-none">
+                                <option value="" ${celdaValor===''?'selected':''}>LIBRE</option>
+                                ${secciones.map(s => `<option value="${s}" ${celdaValor===s?'selected':''}>SECC ${s}</option>`).join('')}
+                            </select>
+                        </td>`;
+                    });
+                    rowHtml += `</tr>`; tbody.innerHTML += rowHtml;
+                });
+
+                formBox.classList.remove('hidden');
+                horarioWrapper.classList.remove('hidden');
+            }
+        }
+
+        function guardarFichaNutrida() {
+            const idx = document.getElementById('nut-idx').value;
+            const type = document.getElementById('nut-type').value;
+            
+            if(type === 'est') {
+                db.estudiantes[idx].ci = document.getElementById('n-ci').value.trim();
+                db.estudiantes[idx].nombre = document.getElementById('n-nombre').value.trim().toUpperCase();
+                db.estudiantes[idx].seccion = document.getElementById('n-seccion').value.trim().toUpperCase();
+                db.estudiantes[idx].genero = document.getElementById('n-genero').value.trim().toUpperCase();
+                db.estudiantes[idx].repitiente = document.getElementById('n-rep').value.trim().toUpperCase();
+            } else {
+                let d = db.docentes[idx];
+                d.ci = document.getElementById('n-ci').value.trim();
+                d.nombre = document.getElementById('n-nombre').value.trim().toUpperCase();
+                d.horas = document.getElementById('n-horas').value;
+                d.materia = document.getElementById('n-materia').value.trim().toUpperCase();
+                d.cargoAdmin = document.getElementById('n-cargoAdmin').value;
+
+                let celdas = document.querySelectorAll('.nut-cell-select');
+                celdas.forEach(sel => {
+                    let dia = sel.dataset.dia;
+                    let blq = sel.dataset.bloque;
+                    let seccionElegida = sel.value;
+
+                    Object.keys(db.horarios).forEach(secKey => {
+                        if(db.horarios[secKey][`${dia}-${blq}`] && db.horarios[secKey][`${dia}-${blq}`].docCi === d.ci) {
+                            delete db.horarios[secKey][`${dia}-${blq}`];
+                        }
+                    });
+
+                    if(seccionElegida) {
+                        if(!db.horarios[seccionElegida]) db.horarios[seccionElegida] = {};
+                        db.horarios[seccionElegida][`${dia}-${blq}`] = { docCi: d.ci, materia: d.materia };
+                    }
+                });
+            }
+            save(); 
+            actualizarSelectoresFiltros(); 
+            alternarFiltrosReporte();
+            document.getElementById('nutricion-form-box').classList.add('hidden'); 
+            alert("Ficha nutrida y base de datos indexada con éxito.");
+        }
+
+        function ejecutarPromocionGeneral() {
+            if(!confirm("¿Confirma promover toda la matrícula escolar?")) return;
+            let promovidos = 0; let retenidos = 0;
+            db.estudiantes.forEach(e => {
+                if(e.repitiente && e.repitiente === 'SI') { retenidos++; return; }
+                let anoActual = parseInt(e.seccion.charAt(0)); let letra = e.seccion.substring(1);
+                if(!isNaN(anoActual)) {
+                    if (anoActual < 5) { e.seccion = (anoActual + 1) + letra; promovidos++; }
+                    else if (anoActual === 5) { e.seccion = "EGRESADO"; promovidos++; }
+                }
+            });
+            save(); actualizarSelectoresFiltros(); alternarFiltrosReporte();
+            alert(`Cierre de Periodo:\n• Promovidos: ${promovidos}\n• Retenidos: ${retenidos}`);
+        }
+
+        function inyectarEstudiantes() {
+            const raw = document.getElementById('raw-est').value.trim(); if(!raw) return;
+            let lineas = raw.split('\n'); let total = lineas.length; let i = 0, counter = 0;
+            function procesarBloque() {
+                let bloqueFin = Math.min(i + 100, total);
+                for (; i < bloqueFin; i++) {
+                    let partes = lineas[i].split('-');
+                    if(partes.length >= 4) {
+                        let ci = partes[0].replace(/\D/g, '').trim();
+                        let nombre = partes[1].trim().toUpperCase();
+                        let genero = partes[2].trim().toUpperCase();
+                        let seccion = partes[3].trim().toUpperCase();
+                        if(ci && !db.estudiantes.some(e => e.ci === ci)) {
+                            db.estudiantes.push({ 
+                                ci, nombre, genero, seccion, turno: 'MAÑANA', fechaNac: '2010-01-01', edad: '16',
+                                estadoMun: 'ARAGUA / ZAMORA', grupo1: 'CIENCIAS', grupo2: 'DEPORTE', repitiente: 'NO', avatar: ''
+                            }); counter++;
+                        }
+                    }
+                }
+                if (i < total) { requestAnimationFrame(procesarBloque); } else {
+                    save(); actualizarSelectoresFiltros(); alternarFiltrosReporte();
+                    document.getElementById('raw-est').value = ''; alert(`Inyección masiva completada: ${counter} alumnos añadidos.`);
+                }
+            }
+            procesarBloque();
+        }
+
+        function inyectarDocentes() {
+            const raw = document.getElementById('raw-doc').value.trim(); if(!raw) return;
+            let lineas = raw.split('\n'); let total = lineas.length; let i = 0, counter = 0;
+            function procesarBloque() {
+                let bloqueFin = Math.min(i + 50, total);
+                for (; i < bloqueFin; i++) {
+                    let partes = lineas[i].split(/–|-|C\.I\./i);
+                    if(partes.length >= 4) {
+                        let nombre = partes[0].trim().toUpperCase();
+                        let ci = partes[1].replace(/\D/g, '').trim();
+                        let horas = partes[2].replace(/\D/g, '').trim();
+                        let materia = partes[3].trim().toUpperCase();
+                        if(ci && !db.docentes.some(d => d.ci === ci)) {
+                            db.docentes.push({ 
+                                ci, nombre, horas: horas || '40', materia, turno: 'MAÑANA', fechaIngreso: '2020-09-15',
+                                horasAcad: 0, horasAdmin: 0, cargoAdmin: 'NINGUNO', anoAsignado: '', seccionAsignada: ''
+                            });
+                            counter++;
+                        }
+                    }
+                }
+                if (i < total) { requestAnimationFrame(procesarBloque); } else {
+                    save(); document.getElementById('raw-doc').value = ''; alert(`Estructura docente vinculada: ${counter} profesores cargados.`);
+                }
+            }
+            procesarBloque();
+        }
+
+        function alternarFiltrosReporte() {
+            const origen = document.getElementById('rep-origen').value;
+            const box = document.getElementById('box-filtro-dinamico'); box.className = "hidden"; box.innerHTML = "";
+            let secciones = [...new Set(db.estudiantes.map(e => e.seccion))].sort();
+            let materias = [...new Set(db.docentes.map(d => d.materia))].sort();
+
+            if (origen === 'inst_ano') {
+                box.innerHTML = `<label class="block text-[10px] text-slate-400 uppercase mb-1">Seleccione Año</label>
+                    <select id="rep-subfiltro" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none">
+                        <option value="1">1ER AÑO</option><option value="2">2DO AÑO</option><option value="3">3ER AÑO</option><option value="4">4TO AÑO</option><option value="5">5TO AÑO</option>
+                    </select>`; box.className = "block";
+            } else if (origen === 'inst_seccion') {
+                let options = secciones.map(s => `<option value="${s}">SECCIÓN ${s}</option>`).join('');
+                box.innerHTML = `<label class="block text-[10px] text-slate-400 uppercase mb-1">Seleccione Sección</label>
+                    <select id="rep-subfiltro" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none">${options}</select>`; box.className = "block";
+            } else if (origen === 'inst_estudiante') {
+                box.innerHTML = `<label class="block text-[10px] text-slate-400 uppercase mb-1">Cédula</label>
+                    <input type="text" id="rep-subfiltro" placeholder="CI..." class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white uppercase focus:outline-none">`; box.className = "block";
+            } else if (origen === 'doc_individual') {
+                let options = db.docentes.map(d => `<option value="${d.ci}">${d.nombre}</option>`).join('');
+                box.innerHTML = `<label class="block text-[10px] text-slate-400 uppercase mb-1">Profesor</label>
+                    <select id="rep-subfiltro" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none">${options}</select>`; box.className = "block";
+            } else if (origen === 'doc_materia') {
+                let options = materias.map(m => `<option value="${m}">${m}</option>`).join('');
+                box.innerHTML = `<label class="block text-[10px] text-slate-400 uppercase mb-1">Materia</label>
+                    <select id="rep-subfiltro" class="w-full p-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none">${options}</select>`; box.className = "block";
+            }
+        }
+
+        function alternarCamposCarnet() {
+            const tipo = document.getElementById('carnet-filtro-tipo').value;
+            const box = document.getElementById('carnet-campo-dinamico'); box.innerHTML = ""; box.className = "hidden";
+            let secciones = [...new Set(db.estudiantes.map(e => e.seccion))].sort();
+
+            if (tipo === 'individual') {
+                box.innerHTML = `<label class="block text-[10px] text-blue-400 uppercase mb-1">Cédula de Identidad</label>
+                                 <input type="text" id="carnet-target-value" placeholder="Ej: 30456123" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white font-mono focus:outline-none">`; box.className = "block";
+            } else if (tipo === 'seccion') {
+                let options = secciones.map(s => `<option value="${s}">SECCIÓN ${s}</option>`).join('');
+                box.innerHTML = `<label class="block text-[10px] text-blue-400 uppercase mb-1">Seleccionar Sección</label>
+                                 <select id="carnet-target-value" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none">${options}</select>`; box.className = "block";
+            } else if (tipo === 'ano') {
+                box.innerHTML = `<label class="block text-[10px] text-blue-400 uppercase mb-1">Seleccionar Año Escolar</label>
+                                 <select id="carnet-target-value" class="w-full p-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none">
+                                     <option value="1">1ER AÑO</option><option value="2">2DO AÑO</option><option value="3">3ER AÑO</option><option value="4">4TO AÑO</option><option value="5">5TO AÑO</option>
+                                 </select>`; box.className = "block";
+            }
+        }
+
+        function renderBotes() {
+            const filtro = document.getElementById('botes-filtro').value;
+            const box = document.getElementById('box-botes'); box.innerHTML = '';
+            let filtered = db.estudiantes.filter(e => e.seccion.startsWith(filtro));
+            let map = {}; filtered.forEach(a => { if(!map[a.seccion]) map[a.seccion] = []; map[a.seccion].push(a); });
+
+            Object.keys(map).sort().forEach(s => {
+                let list = map[s]; let listHtml = '';
+                let dGuia = (db.guias && db.guias[s]) ? db.guias[s] : "SIN ASIGNAR";
+                list.sort((a,b)=>a.nombre.localeCompare(b.nombre)).forEach((al, i) => {
+                    listHtml += `<div class="flex justify-between border-b border-slate-800 py-1.5 text-[11px]">
+                        <span class="text-white font-medium">${i+1}. ${al.nombre} ${al.repitiente==='SI'?'<span class="text-red-400 font-black text-[9px]">[R]</span>':''}</span>
+                        <span class="font-mono text-blue-400 font-bold">${al.ci}</span>
+                    </div>`;
+                });
+                box.innerHTML += `
+                    <div class="glass-panel p-4 rounded-xl flex flex-col h-88 shadow-md">
+                        <div class="border-b border-slate-800 pb-2 flex flex-col font-black text-xs text-white mb-2">
+                            <div class="flex justify-between">
+                                <span class="tracking-wider uppercase text-blue-400">NÓMINA SECCIÓN ${s}</span>
+                                <span class="bg-blue-950 text-blue-400 px-2 py-0.5 rounded text-[10px] border border-blue-500/20">Alumnos: ${list.length}</span>
+                            </div>
+                            <div class="text-[9px] text-slate-400 mt-1 font-sans">Guía: <span class="text-emerald-400 uppercase">${dGuia}</span></div>
+                        </div>
+                        <div class="flex-1 overflow-y-auto pr-1">${listHtml}</div>
+                    </div>`;
+            });
+        }
+
+        function buscarFichaKardex() {
+            const search = document.getElementById('k-search').value.trim();
+            const filter = document.getElementById('k-filter').value;
+            const container = document.getElementById('kardex-ficha-container');
+            const tableRender = document.getElementById('kardex-tablas-render');
+            if(!search) return; container.classList.add('hidden');
+
+            if(filter === 'doc') {
+                let d = db.docentes.find(doc => doc.ci === search || doc.nombre.includes(search.toUpperCase()));
+                if(!d) return alert("Docente no localizado.");
+                currentKardexCI = d.ci; currentKardexType = "doc";
+                let a = 0, f = 0, pj = 0, psj = 0, r = 0, total = 0;
+                Object.keys(db.asistencias).forEach(fecha => {
+                    let c = db.asistencias[fecha].doc[d.ci];
+                    if(c) { total++; if(c === 'A') a++; else if(c === 'F') f++; else if(c === 'PJ') pj++; else if(c === 'PSJ') psj++; else if(c === 'R') r++; }
+                });
+                let porcAsist = total > 0 ? ((a / total) * 100).toFixed(1) : '0.0';
+                tableRender.innerHTML = `
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <h3 class="text-xs font-black text-blue-400 uppercase tracking-wider border-b border-slate-800 pb-2">📚 FICHA ESTRUCTURAL - DOCENTES</h3>
+                        <table class="w-full text-left text-[11px] text-slate-300">
+                            <tbody>
+                                <tr class="border-b border-slate-900"><td class="p-1.5 text-slate-500">Nombre:</td><td class="p-1.5 uppercase text-white font-bold">${d.nombre}</td></tr>
+                                <tr class="border-b border-slate-900"><td class="p-1.5 text-slate-500">Cédula:</td><td class="p-1.5 font-mono text-white font-bold">${d.ci}</td></tr>
+                                <tr class="border-b border-slate-900"><td class="p-1.5 text-slate-500">Asignatura Base:</td><td class="p-1.5 uppercase">${d.materia}</td></tr>
+                                <tr class="border-b border-slate-900"><td class="p-1.5 text-slate-500">Horas Totales:</td><td class="p-1.5 font-bold font-mono text-white">${d.horas}h</td></tr>
+                                <tr class="border-b border-slate-900"><td class="p-1.5 text-slate-500">Distribución:</td><td class="p-1.5 text-emerald-400 font-mono">Acad: ${d.horasAcad || 0}h ${d.anoAsignado ? '['+d.anoAsignado+'°Año-'+(d.seccionAsignada||'')+']':''} | Admin: ${d.horasAdmin || 0}h</td></tr>
+                                <tr class="border-b border-slate-900"><td class="p-1.5 text-slate-500">Rol Directivo/Admin:</td><td class="p-1.5 text-amber-400 uppercase font-bold">${d.cargoAdmin || 'NINGUNO'}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <h3 class="text-xs font-black text-emerald-400 uppercase tracking-wider border-b border-slate-800 pb-2">📊 HISTORIAL COMPILADO</h3>
+                        <table class="w-full text-left text-[11px] text-slate-300">
+                            <tbody>
+                                <tr class="border-b border-slate-900"><td>Asistencias:</td><td class="font-bold text-white">${a}</td></tr>
+                                <tr class="border-b border-slate-900"><td>Inasistencias (F):</td><td class="font-bold text-red-400">${f}</td></tr>
+                                <tr class="border-b border-slate-900"><td>Permisos Justificados:</td><td>${pj}</td></tr>
+                                <tr class="border-b border-slate-900"><td>Permisos Sin Justif:</td><td>${psj}</td></tr>
+                                <tr class="border-b border-slate-900"><td>Retardos (R):</td><td>${r}</td></tr>
+                                <tr class="border-b border-slate-900"><td class="font-bold text-blue-400">% Asistencia Neta:</td><td class="font-black text-blue-400">${porcAsist}%</td></tr>
+                            </tbody>
+                        </table>
+                    </div>`;
+                container.classList.remove('hidden'); initChartKardex(['Docente', 'Meta Plantel'], [parseFloat(porcAsist), 85], 'Desempeño %');
+            } else {
+                let e = db.estudiantes.find(est => est.ci === search || est.nombre.includes(search.toUpperCase()));
+                if(!e) return alert("Estudiante no localizado.");
+                currentKardexCI = e.ci; currentKardexType = "est";
+                let a = 0, f = 0, r = 0, j = 0, total = 0;
+                Object.keys(db.asistencias).forEach(fecha => {
+                    let c = db.asistencias[fecha].est[e.ci];
+                    if(c) { total++; if(c.st === 'A') a++; else if(c.st === 'F') f++; else if(c.st === 'R') r++; else if(c.st === 'J') j++; }
+                });
+                let porcAsist = total > 0 ? ((a / total) * 100).toFixed(1) : '0.0';
+                tableRender.innerHTML = `
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <h3 class="text-xs font-black text-red-400 uppercase tracking-wider border-b border-slate-800 pb-2">🎓 HISTORIAL DE EXPEDIENTE ESCOLAR</h3>
+                        <table class="w-full text-left text-[11px] text-slate-300">
+                            <tbody>
+                                <tr class="border-b border-slate-900"><td class="p-1.5 text-slate-500">Estudiante:</td><td class="p-1.5 uppercase text-white font-bold">${e.nombre}</td></tr>
+                                <tr class="border-b border-slate-900"><td class="p-1.5 text-slate-500">Cédula:</td><td class="p-1.5 font-mono text-white font-bold">${e.ci}</td></tr>
+                                <tr class="border-b border-slate-900"><td class="p-1.5 text-slate-500">Año y Sección:</td><td class="p-1.5 font-bold text-red-400">${e.seccion}</td></tr>
+                                <tr class="border-b border-slate-900"><td class="p-1.5 text-slate-500">Condición:</td><td class="p-1.5 uppercase font-bold text-slate-300">${e.repitiente==='SI'?'REPITIENTE':'REGULAR'}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-3">
+                        <h3 class="text-xs font-black text-pink-400 uppercase tracking-wider border-b border-slate-800 pb-2">📊 CONTADORES ACUMULADOS</h3>
+                        <table class="w-full text-left text-[11px] text-slate-300">
+                            <tbody>
+                                <tr class="border-b border-slate-900"><td>Asistencias:</td><td class="font-bold text-white">${a}</td></tr>
+                                <tr class="border-b border-slate-900"><td>Inasistencias (F):</td><td class="font-bold text-red-400">${f}</td></tr>
+                                <tr class="border-b border-slate-900"><td>Retardos (R):</td><td>${r}</td></tr>
+                                <tr class="border-b border-slate-900"><td>Jubilaciones (J):</td><td class="text-amber-500 font-bold">${j}</td></tr>
+                                <tr class="border-b border-slate-900"><td class="font-bold text-red-400">% Presencialidad:</td><td class="font-black text-red-400">${porcAsist}%</td></tr>
+                            </tbody>
+                        </table>
+                    </div>`;
+                container.classList.remove('hidden'); initChartKardex(['Alumno', 'Media Requerida'], [parseFloat(porcAsist), 75], 'Asistencia %');
+            }
+        }
+
+        function initChartKardex(labels, data, datasetLabel) {
+            if(currentChartInstance) currentChartInstance.destroy();
+            const canvasEl = document.getElementById('kardex-chart'); if(!canvasEl) return;
+            currentChartInstance = new Chart(canvasEl.getContext('2d'), {
+                type: 'bar',
+                data: { labels: labels, datasets: [{ label: datasetLabel, data: data, backgroundColor: ['#1e3a8a', '#64748b'], borderWidth: 1, borderRadius: 4 }] },
+                options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100, ticks: { color: '#94a3b8' } }, x: { ticks: { color: '#94a3b8' } } } }
+            });
+        }
+
+        function imprimirKardexFicha() { if(currentKardexCI) window.print(); }
+
+        function generarReporteImpresionAvanzado() {
+            const origen = document.getElementById('rep-origen').value;
+            const subfiltroEl = document.getElementById('rep-subfiltro');
+            const subfiltro = subfiltroEl ? subfiltroEl.value.trim().toUpperCase() : "";
+            const asistFiltroTipo = document.getElementById('rep-tipo-asist').value;
+            const desde = document.getElementById('rep-desde').value;
+            const hasta = document.getElementById('rep-hasta').value;
+            const zone = document.getElementById('print-report-zone');
+
+            if(!desde || !hasta) return alert("Estipule rango de fechas completo.");
+            zone.classList.remove('hidden');
+
+            let fechas = []; let curr = new Date(desde); let end = new Date(hasta);
+            while(curr <= end) { fechas.push(curr.toISOString().split('T')[0]); curr.setDate(curr.getDate() + 1); }
+
+            let htmlRegistros = ""; let contadores = { A: 0, F: 0, R: 0, J: 0, PJ: 0, PSJ: 0 };
+
+            if (origen.startsWith("inst_")) {
+                db.estudiantes.forEach(e => {
+                    if (origen === 'inst_ano' && !e.seccion.startsWith(subfiltro)) return;
+                    if (origen === 'inst_seccion' && e.seccion !== subfiltro) return;
+                    if (origen === 'inst_estudiante' && e.ci !== subfiltro) return;
+                    fechas.forEach(f => {
+                        if(db.asistencias[f] && db.asistencias[f].est[e.ci]) {
+                            let item = db.asistencias[f].est[e.ci];
+                            if (asistFiltroTipo !== 'TODOS' && item.st !== asistFiltroTipo) return;
+                            contadores[item.st]++;
+                            htmlRegistros += `<tr class="border-b border-slate-300 text-[10px]">
+                                <td class="p-1 font-mono">${f}</td><td>${e.ci}</td><td class="uppercase font-bold">${e.nombre}</td><td class="text-center font-black">${e.seccion}</td><td class="text-center font-bold">[${item.st}]</td><td class="italic">${item.obs || '-'}</td>
+                            </tr>`;
+                        }
+                    });
+                });
+            } else {
+                db.docentes.forEach(d => {
+                    if (origen === 'doc_individual' && d.ci !== subfiltro) return;
+                    if (origen === 'doc_materia' && d.materia !== subfiltro) return;
+                    fechas.forEach(f => {
+                        if(db.asistencias[f] && db.asistencias[f].doc[d.ci]) {
+                            let st = db.asistencias[f].doc[d.ci];
+                            if (asistFiltroTipo !== 'TODOS' && st !== asistFiltroTipo) return;
+                            if(contadores[st] !== undefined) contadores[st]++;
+                            htmlRegistros += `<tr class="border-b border-slate-300 text-[10px]">
+                                <td class="p-1 font-mono">${f}</td><td>${d.ci}</td><td class="uppercase font-bold">${d.nombre}</td><td class="text-center">${d.materia}</td><td class="text-center font-bold">[${st}]</td><td class="italic">-</td>
+                            </tr>`;
+                        }
+                    });
+                });
+            }
+
+            let tablaResumen = origen.startsWith("inst_") ? `
+                <table class="w-full text-left text-[11px] mb-4 border border-slate-400 bg-slate-50">
+                    <tr class="bg-slate-200 font-bold"><td class="p-2" colspan="4">RESUMEN ESCOLAR MATRÍCULA</td></tr>
+                    <tr><td>• Asistencias: <b>${contadores.A}</b></td><td>• Inasistencias: <b>${contadores.F}</b></td><td>• Retardos: <b>${contadores.R}</b></td><td>• Jubilaciones: <b>${contadores.J}</b></td></tr>
+                </table>` : `
+                <table class="w-full text-left text-[11px] mb-4 border border-slate-400 bg-slate-50">
+                    <tr class="bg-slate-200 font-bold"><td class="p-2" colspan="5">RESUMEN GENERAL DOCENTE</td></tr>
+                    <tr><td>• Cumplimientos: <b>${contadores.A}</b></td><td>• Inasistencias: <b>${contadores.F}</b></td><td>• Permisos J: <b>${contadores.PJ}</b></td><td>• Permisos S/J: <b>${contadores.PSJ}</b></td><td>• Retardos: <b>${contadores.R}</b></td></tr>
+                </table>`;
+
+            zone.innerHTML = `
+                <div class="hoja-reporte text-black bg-white p-6 max-w-4xl mx-auto font-serif">
+                    <div class="flex justify-between items-center border-b-2 border-black pb-2 mb-4">
+                        <div class="text-[9px] font-bold leading-tight uppercase">
+                            <div>${config.l1}</div><div>${config.l2}</div><div>${config.l3}</div>
+                        </div>
+                        <div class="text-right text-[8px] font-mono">FECHA: ${new Date().toLocaleDateString()}</div>
+                    </div>
+                    <h3 class="text-center font-bold text-xs uppercase mb-4">ACTA SITUACIONAL ACADÉMICA - SIAPA</h3>
+                    ${tablaResumen}
+                    <table class="w-full text-left border border-collapse border-slate-400">
+                        <thead><tr class="bg-slate-100 text-[10px] font-bold"><th>Fecha</th><th>Cédula</th><th>Apellidos y Nombres</th><th>Secc/Mat</th><th>Estado</th><th>Observación</th></tr></thead>
+                        <tbody>${htmlRegistros || '<tr><td colspan="6" class="p-2 italic text-center">Sin novedades en campo.</td></tr>'}</tbody>
+                    </table>
+                    <div class="grid grid-cols-2 gap-12 pt-16 text-center text-[9px] uppercase font-bold">
+                        <div class="border-t border-black pt-1">Coordinación de Control</div><div class="border-t border-black pt-1">Dirección del Plantel</div>
+                    </div>
+                </div>`;
+            zone.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function abrirModuloMantenimiento() {
+            if(!solicitarClaveCritica()) return alert("Clave Directiva Incorrecta. Acceso Denegado.");
+            let op = prompt("MENÚ CRÍTICO DE INFRAESTRUCTURA.\n1. Optimizar Base de Datos.\n2. Borrado de memoria.");
+            if (op === '1') {
+                let estInicial = db.estudiantes.length;
+                db.estudiantes = db.estudiantes.filter(e => e.ci && e.nombre && e.seccion);
+                let depurados = estInicial - db.estudiantes.length;
+                Object.keys(db.asistencias).forEach(f => {
+                    if(!db.asistencias[f].est) db.asistencias[f].est = {};
+                    if(!db.asistencias[f].doc) db.asistencias[f].doc = {};
+                });
+                save(); alert(`Optimización finalizada. ${depurados} registros corregidos.`);
+            } else if (op === '2') {
+                if (confirm("¿Está seguro de destruir la base de datos de manera irreversible?")) { localStorage.removeItem('sat_smith_v19_5_db'); location.reload(); }
+            }
+        }
+    </script>
+</body>
+</html>
